@@ -18,33 +18,37 @@
           <span class="brand-mark" aria-hidden="true"></span>
           <span>SkillCaddy</span>
         </div>
-        <nav class="topbar-tabs" aria-label="主导航">
-          <button type="button" class="topbar-tab is-active" data-view="installed" data-focus-key="view-installed" aria-current="page">管理</button>
-          <button type="button" class="topbar-tab" data-view="hot" data-focus-key="view-hot">发现</button>
+        <nav class="topbar-tabs" aria-label="主导航" data-i18n-aria-label="nav.main">
+          <button type="button" class="topbar-tab is-active" data-view="installed" data-focus-key="view-installed" aria-current="page" data-i18n="nav.installed">管理</button>
+          <button type="button" class="topbar-tab" data-view="hot" data-focus-key="view-hot" data-i18n="nav.hot">发现</button>
         </nav>
         <div class="topbar-actions">
-          <label class="topbar-toggle" title="在已启用面板和库操作里显示或隐藏 Hermes 段">
+          <label class="topbar-toggle" title="在已启用面板和库操作里显示或隐藏 Hermes 段" data-i18n-title="topbar.hermesToggle">
             <input id="hermesToggle" type="checkbox" data-focus-key="hermes-toggle" aria-describedby="hermesToggleLabel">
             <span class="topbar-toggle-track" aria-hidden="true"></span>
             <span id="hermesToggleLabel" class="topbar-toggle-label">Hermes</span>
           </label>
-          <span id="versionTag" class="version" aria-label="版本号"></span>
-          <a id="githubLink" class="topbar-link" href="https://github.com/chenweil/skillcaddy" target="_blank" rel="noreferrer noopener" data-focus-key="github-link" title="在 GitHub 查看 Skillcaddy" aria-label="在 GitHub 查看 Skillcaddy">
+          <div class="locale-switch" role="group" aria-label="界面语言" data-i18n-aria-label="topbar.language">
+            <button type="button" class="locale-option" data-locale="zh" data-focus-key="locale-zh" lang="zh-CN">中</button>
+            <button type="button" class="locale-option" data-locale="en" data-focus-key="locale-en" lang="en">EN</button>
+          </div>
+          <span id="versionTag" class="version" aria-label="版本号" data-i18n-aria-label="topbar.version"></span>
+          <a id="githubLink" class="topbar-link" href="https://github.com/chenweil/skillcaddy" target="_blank" rel="noreferrer noopener" data-focus-key="github-link" title="在 GitHub 查看 Skillcaddy" aria-label="在 GitHub 查看 Skillcaddy" data-i18n-title="topbar.github" data-i18n-aria-label="topbar.github">
             <svg class="github-icon" viewBox="0 0 16 16" aria-hidden="true">
               <path fill="currentColor" d="M8 1.25a6.75 6.75 0 0 0-2.134 13.154c.337.062.46-.146.46-.324v-1.264c-1.872.407-2.267-.793-2.267-.793-.307-.78-.75-.988-.75-.988-.612-.418.046-.41.046-.41.677.048 1.034.695 1.034.695.602 1.031 1.578.733 1.963.56.061-.436.236-.733.429-.902-1.494-.17-3.065-.747-3.065-3.328 0-.735.263-1.336.694-1.806-.07-.17-.301-.855.066-1.782 0 0 .566-.181 1.856.69A6.45 6.45 0 0 1 8 4.53a6.47 6.47 0 0 1 1.69.228c1.29-.871 1.855-.69 1.855-.69.368.927.137 1.612.067 1.782.432.47.694 1.071.694 1.806 0 2.587-1.574 3.156-3.073 3.322.242.209.457.62.457 1.25v1.848c0 .18.122.389.464.323A6.75 6.75 0 0 0 8 1.25Z"/>
             </svg>
             <span class="topbar-link-label">GitHub</span>
           </a>
-          <button id="refreshButton" class="icon-button" data-focus-key="refresh" title="刷新" aria-label="刷新">↻</button>
+          <button id="refreshButton" class="icon-button" data-focus-key="refresh" title="刷新" aria-label="刷新" data-i18n-title="common.refresh" data-i18n-aria-label="common.refresh">↻</button>
         </div>
       </header>
 
       <section class="hero">
         <div class="hero-copy">
-          <h1>把本地 skills 像产品资产一样管理。</h1>
-          <p class="lede">集中整理 official、github、personal 与 archived 来源，再把需要的 skill 安全启用到当前项目和 Claude Code。</p>
+          <h1 data-i18n="hero.title">把本地 skills 像产品资产一样管理。</h1>
+          <p class="lede" data-i18n="hero.lede">集中整理 official、github、personal 与 archived 来源，再把需要的 skill 安全启用到当前项目和 Claude Code。</p>
         </div>
-        <div class="product-surface" aria-label="当前库状态">
+        <div class="product-surface" aria-label="当前库状态" data-i18n-aria-label="hero.surface">
           <div class="surface-header">
             <span></span>
             <span></span>
@@ -53,45 +57,45 @@
           </div>
           <div class="surface-grid">
             <div>
-              <span>Skill 原件</span>
+              <span data-i18n="hero.totalSkills">Skill 原件</span>
               <strong id="heroTotalSkills">0</strong>
             </div>
             <div>
-              <span>Agents 启用</span>
+              <span data-i18n="hero.agentsEnabled">Agents 启用</span>
               <strong id="heroAgentsCount">0</strong>
             </div>
             <div>
-              <span>Claude Code 启用</span>
+              <span data-i18n="hero.claudeEnabled">Claude Code 启用</span>
               <strong id="heroClaudeCount">0</strong>
             </div>
           </div>
-          <p id="activeProject" class="surface-path">等待读取项目路径</p>
+          <p id="activeProject" class="surface-path" data-i18n="project.waiting">等待读取项目路径</p>
         </div>
       </section>
 
       <form class="controls" id="controlsForm">
         <label>
-          <span>目标项目路径</span>
-          <small class="field-hint">输入项目路径后点「添加项目」保存到下方历史，回车直接读取</small>
+          <span data-i18n="project.label">目标项目路径</span>
+          <small class="field-hint" data-i18n="project.hint">输入项目路径后点「添加项目」保存到下方历史，回车直接读取</small>
           <input id="projectPath" type="text" data-focus-key="project-path" spellcheck="false" placeholder="/Users/your-name/projects/my-app">
         </label>
-        <button id="addProject" class="secondary" type="button" data-focus-key="add-project" title="仅把路径存入下方历史，不读取">添加项目</button>
-        <button id="loadProject" type="submit" data-focus-key="load-project" title="读取该项目的启用状态（回车同效）">读取项目</button>
-        <div id="projectHistory" class="project-history" aria-label="历史项目"></div>
+        <button id="addProject" class="secondary" type="button" data-focus-key="add-project" title="仅把路径存入下方历史，不读取" data-i18n-title="project.addTitle" data-i18n="project.add">添加项目</button>
+        <button id="loadProject" type="submit" data-focus-key="load-project" title="读取该项目的启用状态（回车同效）" data-i18n-title="project.loadTitle" data-i18n="project.load">读取项目</button>
+        <div id="projectHistory" class="project-history" aria-label="历史项目" data-i18n-aria-label="project.history"></div>
       </form>
 
       <section class="workspace">
         <aside class="panel">
           <div class="panel-title">
             <div>
-              <h2>已启用</h2>
+              <h2 data-i18n="enabled.title">已启用</h2>
             </div>
-            <span>Agent 通道</span>
+            <span data-i18n="enabled.channels">Agent 通道</span>
           </div>
           <div class="enabled-toolbar">
             <label class="enabled-search" for="enabledSearch">
-              <span>查找已启用</span>
-              <input id="enabledSearch" type="search" data-focus-key="enabled-search" placeholder="搜索名称或来源…" aria-label="搜索已启用的 skill" aria-controls="enabledList claudeSkillList globalList hermesList" autocomplete="off">
+              <span data-i18n="enabled.searchLabel">查找已启用</span>
+              <input id="enabledSearch" type="search" data-focus-key="enabled-search" placeholder="搜索名称或来源…" aria-label="搜索已启用的 skill" data-i18n-placeholder="enabled.searchPlaceholder" data-i18n-aria-label="enabled.searchAria" aria-controls="enabledList claudeSkillList globalList hermesList" autocomplete="off">
             </label>
             <p id="enabledSearchSummary" class="enabled-search-summary" role="status" aria-live="polite" hidden></p>
           </div>
@@ -101,13 +105,13 @@
                 <span class="scope-icon" aria-hidden="true">⚙</span>
                 <div class="scope-title-copy">
                   <h3>Agents</h3>
-                  <p class="scope-summary"><strong id="agentsCount" class="count">0</strong> 已启用 · 当前项目直接使用 <span id="agentsResultCount" class="scope-result" hidden></span></p>
+                  <p class="scope-summary"><strong id="agentsCount" class="count">0</strong> <span data-i18n="scope.agentsSummary">已启用 · 当前项目直接使用</span> <span id="agentsResultCount" class="scope-result" hidden></span></p>
                 </div>
               </div>
               <div id="enabledList" class="list compact"></div>
               <div class="scope-card-footer">
                 <code>.agents/skills</code>
-                <button id="disableAgents" class="secondary danger column-title-action" data-focus-key="agents-clear" data-focus-fallback-key="skill-search" title="一键清空 .agents/skills（数量见上方计数）" aria-label="一键清空 .agents/skills">批量清空</button>
+                <button id="disableAgents" class="secondary danger column-title-action" data-focus-key="agents-clear" data-focus-fallback-key="skill-search" title="一键清空 .agents/skills（数量见上方计数）" aria-label="一键清空 .agents/skills" data-i18n-title="scope.agentsClearTitle" data-i18n-aria-label="scope.agentsClearAria" data-i18n="scope.clearAll">批量清空</button>
               </div>
             </section>
             <section class="enabled-column scope-card scope-claude">
@@ -115,15 +119,15 @@
                 <span class="scope-icon" aria-hidden="true">⌬</span>
                 <div class="scope-title-copy">
                   <h3>Claude Code</h3>
-                  <p class="scope-summary"><strong id="claudeCount" class="count">0</strong> 已启用 · 同步自 Agents <span id="claudeResultCount" class="scope-result" hidden></span></p>
+                  <p class="scope-summary"><strong id="claudeCount" class="count">0</strong> <span data-i18n="scope.claudeSummary">已启用 · 同步自 Agents</span> <span id="claudeResultCount" class="scope-result" hidden></span></p>
                 </div>
               </div>
               <div id="claudeSkillList" class="list compact"></div>
               <div class="scope-card-footer">
                 <code>.claude/skills</code>
                 <div class="column-title-actions">
-                  <button id="syncClaude" data-focus-key="claude-sync" title="把项目已启用的 skill 同步到 Claude Code">同步</button>
-                  <button id="unlinkClaude" class="secondary danger column-title-action" data-focus-key="claude-clear" data-focus-fallback-key="claude-sync" title="一键清空 Claude Code（数量见上方计数）" aria-label="一键清空 Claude Code">批量清空</button>
+                  <button id="syncClaude" data-focus-key="claude-sync" title="把项目已启用的 skill 同步到 Claude Code" data-i18n-title="claude.syncTitle" data-i18n="claude.sync">同步</button>
+                  <button id="unlinkClaude" class="secondary danger column-title-action" data-focus-key="claude-clear" data-focus-fallback-key="claude-sync" title="一键清空 Claude Code（数量见上方计数）" aria-label="一键清空 Claude Code" data-i18n-title="scope.claudeClearTitle" data-i18n-aria-label="scope.claudeClearAria" data-i18n="scope.clearAll">批量清空</button>
                 </div>
               </div>
             </section>
@@ -131,14 +135,14 @@
               <div class="column-title">
                 <span class="scope-icon" aria-hidden="true">⌂</span>
                 <div class="scope-title-copy">
-                  <h3>全局</h3>
-                  <p class="scope-summary"><strong id="globalCount" class="count">0</strong> 已启用 · 所有项目都能使用 <span id="globalResultCount" class="scope-result" hidden></span></p>
+                  <h3 data-i18n="scope.global">全局</h3>
+                  <p class="scope-summary"><strong id="globalCount" class="count">0</strong> <span data-i18n="scope.globalSummary">已启用 · 所有项目都能使用</span> <span id="globalResultCount" class="scope-result" hidden></span></p>
                 </div>
               </div>
               <div id="globalList" class="list compact"></div>
               <div class="scope-card-footer">
                 <code>~/.agents/skills</code>
-                <button id="disableGlobal" class="secondary danger column-title-action" data-focus-key="global-clear" data-focus-fallback-key="skill-search" title="一键清空全局 .agents/skills（数量见上方计数）" aria-label="一键清空全局 .agents/skills">批量清空</button>
+                <button id="disableGlobal" class="secondary danger column-title-action" data-focus-key="global-clear" data-focus-fallback-key="skill-search" title="一键清空全局 .agents/skills（数量见上方计数）" aria-label="一键清空全局 .agents/skills" data-i18n-title="scope.globalClearTitle" data-i18n-aria-label="scope.globalClearAria" data-i18n="scope.clearAll">批量清空</button>
               </div>
             </section>
             <section class="enabled-column scope-card scope-hermes" data-hermes-section>
@@ -146,13 +150,13 @@
                 <span class="scope-icon" aria-hidden="true">⏣</span>
                 <div class="scope-title-copy">
                   <h3>Hermes</h3>
-                  <p class="scope-summary"><strong id="hermesCount" class="count">0</strong> 已启用 · 仅适用于 Hermes <span id="hermesResultCount" class="scope-result" hidden></span></p>
+                  <p class="scope-summary"><strong id="hermesCount" class="count">0</strong> <span data-i18n="scope.hermesSummary">已启用 · 仅适用于 Hermes</span> <span id="hermesResultCount" class="scope-result" hidden></span></p>
                 </div>
               </div>
               <div id="hermesList" class="list compact"></div>
               <div class="scope-card-footer">
                 <code>~/.hermes/skills</code>
-                <button id="disableHermes" class="secondary danger column-title-action" data-focus-key="hermes-clear" data-focus-fallback-key="skill-search" title="一键清空 Hermes ~/.hermes/skills（数量见上方计数）" aria-label="一键清空 Hermes ~/.hermes/skills">批量清空</button>
+                <button id="disableHermes" class="secondary danger column-title-action" data-focus-key="hermes-clear" data-focus-fallback-key="skill-search" title="一键清空 Hermes ~/.hermes/skills（数量见上方计数）" aria-label="一键清空 Hermes ~/.hermes/skills" data-i18n-title="scope.hermesClearTitle" data-i18n-aria-label="scope.hermesClearAria" data-i18n="scope.clearAll">批量清空</button>
               </div>
             </section>
           </div>
@@ -161,11 +165,11 @@
         <section class="panel library-panel">
           <div class="panel-title">
             <div>
-              <h2>Skill 原件库 <strong id="totalSkills" class="count">0</strong></h2>
+              <h2><span data-i18n="library.title">Skill 原件库</span> <strong id="totalSkills" class="count">0</strong></h2>
             </div>
             <div class="library-title-actions">
               <div class="advice-popover-anchor">
-                <button id="adviceToggle" class="advice-toggle" type="button" data-focus-key="advice-toggle" hidden aria-expanded="false" aria-controls="adviceList" title="查看提示">
+                <button id="adviceToggle" class="advice-toggle" type="button" data-focus-key="advice-toggle" hidden aria-expanded="false" aria-controls="adviceList" title="查看提示" data-i18n-title="advice.toggle">
                   <svg class="advice-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                     <circle cx="8" cy="8" r="6.5" />
                     <line x1="8" y1="7" x2="8" y2="11.5" />
@@ -173,10 +177,10 @@
                   </svg>
                   <span id="adviceCount" class="count">0</span>
                 </button>
-                <section id="adviceList" class="advice-list advice-popover" hidden role="dialog" aria-label="提示列表"></section>
+                <section id="adviceList" class="advice-list advice-popover" hidden role="dialog" aria-label="提示列表" data-i18n-aria-label="advice.list"></section>
               </div>
-              <select id="sourceFilter" data-focus-key="source-filter" title="来源过滤">
-                <option value="">全部来源</option>
+              <select id="sourceFilter" data-focus-key="source-filter" title="来源过滤" data-i18n-title="library.sourceFilter">
+                <option value="" data-i18n="library.allSources">全部来源</option>
                 <option value="local">local</option>
                 <option value="official">official</option>
                 <option value="github">github</option>
@@ -186,48 +190,48 @@
             </div>
           </div>
           <div class="library-search">
-            <input id="skillSearch" type="text" data-focus-key="skill-search" placeholder="搜索名称、描述或标签…（/ 聚焦，Esc 清除）" aria-label="搜索 skills" aria-keyshortcuts="/">
+            <input id="skillSearch" type="text" data-focus-key="skill-search" placeholder="搜索名称、描述或标签…（/ 聚焦，Esc 清除）" aria-label="搜索 skills" data-i18n-placeholder="library.searchPlaceholder" data-i18n-aria-label="library.searchAria" aria-keyshortcuts="/">
           </div>
           <!-- advice 已搬到右上角 popover；主工作流（搜索 → 标签 → 库）保持线性。 -->
-          <nav id="tagTabs" class="tag-tabs" aria-label="Skill 标签过滤"></nav>
+          <nav id="tagTabs" class="tag-tabs" aria-label="Skill 标签过滤" data-i18n-aria-label="library.tagFilter"></nav>
           <div id="skillList" class="list"></div>
         </section>
       </section>
 
-      <section id="hotView" class="hot-view" hidden aria-label="发现 skill 排行">
+      <section id="hotView" class="hot-view" hidden aria-label="发现 skill 排行" data-i18n-aria-label="hot.viewAria">
         <div id="hotRanking" class="hot-ranking" role="region" aria-labelledby="hotRankingTitle">
-          <h2 id="hotRankingTitle" class="visually-hidden">发现</h2>
-          <nav id="hotCategories" class="hot-categories" aria-label="热门分类"></nav>
+          <h2 id="hotRankingTitle" class="visually-hidden" data-i18n="nav.hot">发现</h2>
+          <nav id="hotCategories" class="hot-categories" aria-label="热门分类" data-i18n-aria-label="hot.categoriesAria"></nav>
 
           <div class="hot-toolbar">
-            <p id="hotSummary" class="hot-summary">正在读取热门…</p>
+            <p id="hotSummary" class="hot-summary" data-i18n="hot.loading">正在读取热门…</p>
             <!-- 只播报结果，不播报「更新于 HH:mm:ss」：否则每分钟轮询都会打断读屏。 -->
             <p id="hotStatus" class="visually-hidden" role="status" aria-live="polite"></p>
             <div class="hot-toolbar-controls">
               <div class="hot-window">
-                <label class="hot-window-label visually-hidden" for="hotWindow">时间窗口</label>
+                <label class="hot-window-label visually-hidden" for="hotWindow" data-i18n="hot.windowLabel">时间窗口</label>
                 <span class="hot-select">
                   <select id="hotWindow" data-focus-key="hot-window" aria-describedby="hotNotice">
-                    <option value="24h">24 小时</option>
-                    <option value="7d">7 天</option>
-                    <option value="30d">30 天</option>
-                    <option value="8w">8 周</option>
-                    <option value="all">全部</option>
-                    <option value="custom">自定义</option>
+                    <option value="24h" data-i18n="hot.window.24h">24 小时</option>
+                    <option value="7d" data-i18n="hot.window.7d">7 天</option>
+                    <option value="30d" data-i18n="hot.window.30d">30 天</option>
+                    <option value="8w" data-i18n="hot.window.8w">8 周</option>
+                    <option value="all" data-i18n="hot.window.all">全部</option>
+                    <option value="custom" data-i18n="hot.window.custom">自定义</option>
                   </select>
                 </span>
                 <div id="hotCustom" class="hot-custom" hidden>
-                  <label for="hotCustomDays">最近</label>
+                  <label for="hotCustomDays" data-i18n="hot.customLast">最近</label>
                   <input id="hotCustomDays" type="number" min="1" max="90" step="1" value="14" inputmode="numeric">
-                  <span>天</span>
-                  <button id="hotCustomApply" type="button" class="secondary">应用</button>
+                  <span data-i18n="hot.customDays">天</span>
+                  <button id="hotCustomApply" type="button" class="secondary" data-i18n="hot.customApply">应用</button>
                 </div>
               </div>
               <label class="hot-search" for="hotSearch">
-                <span class="hot-search-label visually-hidden">搜索热门</span>
-                <input id="hotSearch" type="search" data-focus-key="hot-search" placeholder="搜索名称、来源、描述或标签…" autocomplete="off" aria-controls="hotGrid">
+                <span class="hot-search-label visually-hidden" data-i18n="hot.searchLabel">搜索热门</span>
+                <input id="hotSearch" type="search" data-focus-key="hot-search" placeholder="搜索名称、来源、描述或标签…" autocomplete="off" aria-controls="hotGrid" data-i18n-placeholder="hot.searchPlaceholder">
               </label>
-              <button id="hotRefresh" class="icon-button" type="button" data-focus-key="hot-refresh" title="刷新热门" aria-label="刷新热门">↻</button>
+              <button id="hotRefresh" class="icon-button" type="button" data-focus-key="hot-refresh" title="刷新热门" aria-label="刷新热门" data-i18n-title="hot.refresh" data-i18n-aria-label="hot.refresh">↻</button>
             </div>
           </div>
 
@@ -236,7 +240,7 @@
           <div id="hotEmpty" class="hot-empty" hidden></div>
         </div>
 
-        <div id="hotDetail" class="hot-detail" hidden aria-label="skill 详情"></div>
+        <div id="hotDetail" class="hot-detail" hidden aria-label="skill 详情" data-i18n-aria-label="hot.detailAria"></div>
       </section>
 
       <div class="message-region">

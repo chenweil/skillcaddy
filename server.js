@@ -23,6 +23,7 @@ import { createHotProvider } from './lib/hot/hotProvider.js';
 import { createHotRoutes, sendJson as sendHotJson, statusForError } from './lib/hot/hotHttp.js';
 import { createMetadataLoader } from './lib/hot/hotMetadata.js';
 import { createSnapshotStore } from './lib/hot/snapshotStore.js';
+import { msg, resolveRequestLocale, runWithLocale } from './lib/i18n.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 // 代码根 = server.js 所在目录；原件库根由 SKILLCADDY_ROOT 指定，或按代码根推导。
@@ -64,7 +65,10 @@ const mimeTypes = {
   '.json': 'application/json; charset=utf-8'
 };
 
-const server = http.createServer(async (req, res) => {
+// 每个请求在自己的语言上下文里执行：lib 层的 msg() 据此返回中文或英文。
+const server = http.createServer((req, res) => runWithLocale(resolveRequestLocale(req.headers), () => handleRequest(req, res)));
+
+async function handleRequest(req, res) {
   try {
     const url = new URL(req.url || '/', `http://${req.headers.host}`);
 
@@ -77,7 +81,7 @@ const server = http.createServer(async (req, res) => {
   } catch (error) {
     sendJson(res, 500, { error: error.message || 'Internal server error' });
   }
-});
+}
 
 server.listen(port, '127.0.0.1', () => {
   console.log(`Skillcaddy: http://127.0.0.1:${port}`);
@@ -238,13 +242,13 @@ function sendJson(res, status, payload) {
 
 function requireApiScope(body) {
   if (!body || !Object.hasOwn(body, 'scope')) {
-    throw new Error('scope 必须显式指定为 project、global 或 hermes');
+    throw new Error(msg('scope.required'));
   }
   return normalizeEnablementScope(body.scope);
 }
 
 function requireProjectForScope(body, scope) {
   if (scope === 'project' && (!body.projectPath || typeof body.projectPath !== 'string')) {
-    throw new Error('project scope 需要 projectPath');
+    throw new Error(msg('scope.projectPathRequired'));
   }
 }

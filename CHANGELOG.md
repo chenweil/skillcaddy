@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- Server-side zh/en messages for the Web API: `lib/i18n.js` resolves the locale per request (`X-Skillcaddy-Locale` header, then `Accept-Language`, default `zh`) and `lib/locales/{zh,en}.js` hold the dictionaries. Advice, validation errors, hot window labels/notes, categories, and hot detail labels now follow that locale; TUI and CLI output is unchanged.
+- Web interface in Chinese and English: `public/i18n.js` picks the saved choice, then the browser language (English when neither is Chinese); a 中/EN switch in the top bar saves the choice and reloads the page. Static text in `index.html` uses `data-i18n*` attributes, the dictionaries live in `public/locales/`, and every API call sends `X-Skillcaddy-Locale`.
+
 ## [0.30.0] - 2026-11-24
 
 ### Added

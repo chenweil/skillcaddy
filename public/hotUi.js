@@ -13,14 +13,12 @@
  *     back to a deterministic gradient, never a broken image.
  */
 
-const WINDOWS = [
-  { key: '24h', label: '24 小时' },
-  { key: '7d', label: '7 天' },
-  { key: '30d', label: '30 天' },
-  { key: '8w', label: '8 周' },
-  { key: 'all', label: '全部' },
-  { key: 'custom', label: '自定义' }
-];
+import { getIntlLocale, localeHeaders, t } from './i18n.js';
+
+/** 窗口名与 index.html 的下拉选项共用 hot.window.* 文案。 */
+function windowLabel(key) {
+  return t(`hot.window.${key}`);
+}
 
 const POLL_INTERVAL_LONG_MS = 300_000;
 const POLL_INTERVAL_SHORT_MS = 60_000;
@@ -213,7 +211,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
       await apiJson('/api/hot/refresh', { method: 'POST', body: '{}' });
       await loadList({});
     } catch (error) {
-      showNotice(error.message || '刷新失败，先显示已有数据');
+      showNotice(error.message || t('hot.refreshFailed'));
     } finally {
       els.refresh.disabled = false;
       els.refresh.classList.remove('is-busy');
@@ -289,7 +287,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
   }
 
   function renderCategories(categories, active, totalCount) {
-    const items = [{ key: 'all', label: '全部', count: totalCount ?? 0 }, ...(categories || [])];
+    const items = [{ key: 'all', label: t('hot.category.all'), count: totalCount ?? 0 }, ...(categories || [])];
     const existing = [...els.categories.children];
     const sameShape = existing.length === items.length &&
       items.every((item, index) => existing[index].dataset.category === item.key);
@@ -333,28 +331,30 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
 
   function renderSummary(list) {
     if (!list) {
-      els.summary.textContent = '正在读取热门…';
-      els.status.textContent = '正在读取热门';
+      els.summary.textContent = t('hot.loading');
+      els.status.textContent = t('hot.loadingStatus');
       return;
     }
     els.summary.replaceChildren();
     const count = document.createElement('strong');
     count.textContent = String(list.windowTotal ?? list.total);
-    els.summary.append('共 ', count, ` 个热门 · ${list.window.label}`);
+    // 译文模板以 {count} 为切点，数字仍是独立的 <strong>。
+    const [beforeCount, afterCount = ''] = t('hot.summaryTotal', { window: list.window.label }).split('{count}');
+    els.summary.append(beforeCount, count, afterCount);
 
     const stamp = document.createElement('span');
     stamp.className = 'hot-summary-meta';
-    stamp.textContent = `　更新于 ${formatClock(list.fetchedAt)}`;
+    stamp.textContent = t('hot.summaryUpdated', { time: formatClock(list.fetchedAt) });
     els.summary.append(stamp);
 
     const source = document.createElement('span');
     source.className = 'hot-summary-meta';
-    source.textContent = ' · 数据来源：';
+    source.textContent = t('hot.summarySource');
     const link = document.createElement('a');
     link.href = 'https://skills.sh';
     link.target = '_blank';
     link.rel = 'noreferrer noopener';
-    link.textContent = list.source === 'offline' ? '离线快照' : 'skills.sh';
+    link.textContent = list.source === 'offline' ? t('hot.offlineSnapshot') : 'skills.sh';
     source.append(link);
     els.summary.append(source);
 
@@ -362,17 +362,17 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     const signature = [list.windowTotal ?? list.total, list.window.label, list.window.note || '', list.stale].join('|');
     if (signature !== state.statusSignature) {
       state.statusSignature = signature;
-      const parts = [`共 ${list.windowTotal ?? list.total} 个热门`, list.window.label];
+      const parts = [t('hot.statusTotal', { count: list.windowTotal ?? list.total }), list.window.label];
       if (list.window.note) parts.push(list.window.note);
-      if (list.stale) parts.push('数据可能已过期');
-      els.status.textContent = parts.join('，');
+      if (list.stale) parts.push(t('hot.stale'));
+      els.status.textContent = parts.join(t('hot.statusSeparator'));
     }
   }
 
   function renderNotice(list) {
     const notes = [];
-    if (list.offlineSnapshotAt) notes.push(`离线快照 · ${list.offlineSnapshotAt}`);
-    else if (list.stale) notes.push('数据可能已过期');
+    if (list.offlineSnapshotAt) notes.push(t('hot.offlineSnapshotAt', { date: list.offlineSnapshotAt }));
+    else if (list.stale) notes.push(t('hot.stale'));
     if (list.window.note) notes.push(list.window.note);
     if (notes.length === 0) {
       els.notice.hidden = true;
@@ -416,14 +416,14 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     els.empty.hidden = false;
     els.empty.replaceChildren();
     const message = document.createElement('p');
-    message.textContent = error.message || '热门数据读取失败';
+    message.textContent = error.message || t('hot.listFailed');
     const retry = document.createElement('button');
     retry.type = 'button';
     retry.className = 'secondary';
-    retry.textContent = '重试';
+    retry.textContent = t('hot.retry');
     retry.addEventListener('click', () => loadList({}));
     els.empty.append(message, retry);
-    els.summary.textContent = '热门数据读取失败';
+    els.summary.textContent = t('hot.listFailed');
   }
 
   function renderEmpty({ category, query }) {
@@ -431,20 +431,20 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     els.empty.hidden = false;
     const message = document.createElement('p');
     if (query) {
-      message.textContent = '没有匹配的热门';
+      message.textContent = t('hot.emptySearch');
       const clear = document.createElement('button');
       clear.type = 'button';
       clear.className = 'secondary';
-      clear.textContent = '清除筛选';
+      clear.textContent = t('hot.clearFilter');
       clear.addEventListener('click', () => onNavigate({ q: '', category: 'all' }));
       els.empty.append(message, clear);
       return;
     }
-    message.textContent = category === 'all' ? '这个窗口还没有热门' : '这个分类还没有热门';
+    message.textContent = category === 'all' ? t('hot.emptyWindow') : t('hot.emptyCategory');
     const clear = document.createElement('button');
     clear.type = 'button';
     clear.className = 'secondary';
-    clear.textContent = '看全部分类';
+    clear.textContent = t('hot.showAllCategories');
     clear.addEventListener('click', () => onNavigate({ category: 'all' }));
     els.empty.append(message, clear);
   }
@@ -453,7 +453,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     const card = document.createElement('a');
     card.className = 'hot-card';
     card.href = detailHref(entry);
-    card.setAttribute('aria-label', `${entry.displayName}，第 ${entry.rank} 名`);
+    card.setAttribute('aria-label', t('hot.cardAria', { name: entry.displayName, rank: entry.rank }));
     card.addEventListener('click', (event) => {
       if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
       event.preventDefault();
@@ -521,7 +521,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
       const check = document.createElement('span');
       check.className = 'hot-verified';
       check.textContent = '✓';
-      check.title = '维护者已审核该来源';
+      check.title = t('hot.verifiedTitle');
       title.append(check);
     }
 
@@ -540,10 +540,10 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     metrics.className = 'hot-card-growth hot-growth-window';
     if (state.list?.window?.actual === 'all') {
       metrics.textContent = formatCount(entry.installs);
-      metrics.title = '累计安装';
+      metrics.title = t('hot.totalInstalls');
     } else {
       metrics.textContent = `+${formatCount(entry.windowInstalls)}`;
-      metrics.title = '当前窗口新增安装';
+      metrics.title = t('hot.windowInstalls');
     }
 
     foot.append(source, metrics);
@@ -552,7 +552,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     if (entry.installed) {
       const pill = document.createElement('span');
       pill.className = 'hot-installed-pill';
-      pill.textContent = '已安装';
+      pill.textContent = t('hot.installed');
       title.append(pill);
     }
     return body;
@@ -643,11 +643,11 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     const wrapper = document.createElement('div');
     wrapper.className = 'hot-empty';
     const message = document.createElement('p');
-    message.textContent = error.message || '详情读取失败';
+    message.textContent = error.message || t('hot.detailFailed');
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'secondary';
-    back.textContent = '返回发现';
+    back.textContent = t('hot.backToList');
     back.addEventListener('click', () => onNavigate({ source: '', skill: '' }));
     wrapper.append(message, back);
     return wrapper;
@@ -661,7 +661,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     const back = document.createElement('button');
     back.type = 'button';
     back.className = 'hot-back';
-    back.textContent = '← 发现';
+    back.textContent = t('hot.back');
     back.addEventListener('click', () => onNavigate({ source: '', skill: '' }));
 
     const head = document.createElement('div');
@@ -673,7 +673,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
       const check = document.createElement('span');
       check.className = 'hot-verified';
       check.textContent = '✓';
-      check.title = '维护者已审核该来源';
+      check.title = t('hot.verifiedTitle');
       title.append(' ', check);
     }
     const category = document.createElement('span');
@@ -730,27 +730,27 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
 
     const primary = document.createElement('button');
     primary.type = 'button';
-    primary.textContent = detail.installed ? '已加入原件库' : '添加到原件库';
+    primary.textContent = detail.installed ? t('hot.inLibrary') : t('hot.addToLibrary');
     primary.disabled = detail.installed || !detail.entry.installable || state.install.status === 'installing';
     if (!detail.entry.installable) {
-      primary.textContent = '暂不支持一键添加';
-      primary.title = 'Skillcaddy 目前只能按 Git 来源获取';
+      primary.textContent = t('hot.addUnsupported');
+      primary.title = t('hot.addUnsupportedTitle');
     }
     primary.addEventListener('click', () => install(detail));
 
     const copy = document.createElement('button');
     copy.type = 'button';
     copy.className = 'secondary';
-    copy.textContent = '复制来源地址';
+    copy.textContent = t('hot.copySource');
     copy.disabled = !detail.repositoryUrl;
     copy.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(detail.repositoryUrl);
-        copy.textContent = '已复制';
-        setTimeout(() => { copy.textContent = '复制来源地址'; }, 1600);
+        copy.textContent = t('hot.copied');
+        setTimeout(() => { copy.textContent = t('hot.copySource'); }, 1600);
       } catch {
-        copy.textContent = '复制失败';
-        setTimeout(() => { copy.textContent = '复制来源地址'; }, 1600);
+        copy.textContent = t('hot.copyFailed');
+        setTimeout(() => { copy.textContent = t('hot.copySource'); }, 1600);
       }
     });
 
@@ -761,8 +761,8 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     disclosure.className = 'detail-note';
     const count = detail.skills?.length || 0;
     disclosure.textContent = detail.entry.installable
-      ? `添加会加入整个来源${count ? `（${count} 个 skill）` : ''}，不会创建任何项目或全局启用链接。`
-      : '该来源不在 GitHub 上，Skillcaddy 的获取适配器暂不覆盖它的下载方式。';
+      ? (count ? t('hot.addDisclosureCount', { count }) : t('hot.addDisclosure'))
+      : t('hot.addDisclosureExternal');
     block.append(disclosure);
 
     if (state.install.message) {
@@ -776,7 +776,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
       const view = document.createElement('button');
       view.type = 'button';
       view.className = 'secondary';
-      view.textContent = '在已安装里查看';
+      view.textContent = t('hot.viewInstalled');
       view.addEventListener('click', () => {
         sessionStorage.setItem('skillcaddy.pendingSearch', detail.entry.source);
         onNavigate({ view: 'installed', source: '', skill: '', q: '' });
@@ -791,7 +791,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
   async function install(detail) {
     if (state.install.status === 'installing') return;
     const source = detail.entry.source;
-    state.install = { status: 'installing', message: '正在获取来源，可能需要一会儿…' };
+    state.install = { status: 'installing', message: t('hot.installing') };
     renderDetail();
 
     try {
@@ -802,8 +802,8 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
       state.install = {
         status: 'installed',
         message: result.status === 'already-installed'
-          ? '该来源已在原件库中，未做改动。'
-          : `已加入原件库：${result.sourceId}。启用仍需手动操作。`
+          ? t('hot.alreadyInstalled')
+          : t('hot.installedResult', { sourceId: result.sourceId })
       };
       // 重新取详情：服务端这时能读到刚装好的本地 SKILL.md，
       // 否则按钮说「已加入原件库」、下面还写着「安装后可查看」。
@@ -819,7 +819,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
       }
       renderDetail();
     } catch (error) {
-      state.install = { status: 'error', message: error.message || '获取失败', retry: true };
+      state.install = { status: 'error', message: error.message || t('hot.installFailed'), retry: true };
       renderDetail();
     }
   }
@@ -833,7 +833,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     if (skills.length === 0) {
       const note = document.createElement('p');
       note.className = 'detail-note';
-      note.textContent = '上游排行榜里没有同一来源的其他条目。';
+      note.textContent = t('hot.noSiblings');
       section.append(note);
       return section;
     }
@@ -848,10 +848,10 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
       filter.className = 'detail-skills-filter';
       const label = document.createElement('span');
       label.className = 'visually-hidden';
-      label.textContent = '在该来源内筛选 skill';
+      label.textContent = t('hot.skillFilterLabel');
       filterInput = document.createElement('input');
       filterInput.type = 'search';
-      filterInput.placeholder = `在 ${skills.length} 个 skill 里筛选…`;
+      filterInput.placeholder = t('hot.skillFilterPlaceholder', { count: skills.length });
       filterInput.value = state.skillQuery;
       filterInput.autocomplete = 'off';
       filter.append(label, filterInput);
@@ -864,7 +864,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
 
     const empty = document.createElement('p');
     empty.className = 'detail-note detail-skills-empty';
-    empty.textContent = '没有匹配的 skill';
+    empty.textContent = t('hot.noMatchingSkill');
     empty.hidden = true;
     section.append(empty);
 
@@ -919,7 +919,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     row.className = `detail-skill-row${skill.current ? ' is-current' : ''}${state.switching === skill.skillId ? ' is-busy' : ''}`;
     row.dataset.skillId = skill.skillId;
     if (skill.current) row.setAttribute('aria-current', 'true');
-    row.title = skill.current ? '当前展示的 skill' : `在下方切换到 ${skill.name}`;
+    row.title = skill.current ? t('hot.currentSkillTitle') : t('hot.switchSkillTitle', { name: skill.name });
 
     const name = document.createElement('span');
     name.className = 'detail-skill-name';
@@ -932,12 +932,12 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     if (skill.current) {
       const marker = document.createElement('span');
       marker.className = 'detail-skill-current';
-      marker.textContent = '当前';
+      marker.textContent = t('hot.current');
       row.append(marker);
     } else {
       const chevron = document.createElement('span');
       chevron.className = 'detail-skill-chevron';
-      chevron.textContent = state.switching === skill.skillId ? '读取中…' : '›';
+      chevron.textContent = state.switching === skill.skillId ? t('hot.switching') : '›';
       row.append(chevron);
     }
 
@@ -978,7 +978,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
       onReplace({ source: next.entry.source, skill: next.entry.skillId });
     } catch (error) {
       state.switching = null;
-      state.skillsError = error.message || '读取该 skill 失败';
+      state.skillsError = error.message || t('hot.skillFailed');
       renderDetail();
       window.scrollTo(0, scrollY);
     }
@@ -1006,7 +1006,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     if (!preview.available) {
       const placeholder = document.createElement('div');
       placeholder.className = 'skillmd-placeholder';
-      placeholder.textContent = '安装后可查看完整 SKILL.md；已安装来源直接读取本地文件。';
+      placeholder.textContent = t('hot.skillMdPlaceholder');
       section.append(placeholder);
       return section;
     }
@@ -1027,17 +1027,17 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
       const more = document.createElement('button');
       more.type = 'button';
       more.className = 'secondary skillmd-more';
-      more.textContent = '展开全文';
+      more.textContent = t('hot.expand');
       more.addEventListener('click', () => {
         const collapsed = article.classList.toggle('is-collapsed');
-        more.textContent = collapsed ? '展开全文' : '收起';
+        more.textContent = collapsed ? t('hot.expand') : t('hot.collapse');
       });
       section.append(more);
     }
 
     const note = document.createElement('p');
     note.className = 'detail-note';
-    note.textContent = '内容来自来源，Skillcaddy 不执行它。';
+    note.textContent = t('hot.skillMdNote');
     section.append(note);
     return section;
   }
@@ -1079,29 +1079,29 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     status.className = 'side-status';
     const statusLabel = document.createElement('span');
     statusLabel.className = 'side-status-label';
-    statusLabel.textContent = '状态';
+    statusLabel.textContent = t('hot.status');
     const statusValue = document.createElement('span');
     statusValue.className = `side-status-value${detail.installed ? ' is-installed' : ''}`;
     statusValue.textContent = state.install.status === 'installing'
-      ? '添加中…'
-      : detail.installed ? '已安装' : '未安装';
+      ? t('hot.adding')
+      : detail.installed ? t('hot.installed') : t('hot.notInstalled');
     status.append(statusLabel, statusValue);
 
     const list = document.createElement('dl');
     list.className = 'meta-list';
-    const growthLabel = `${detail.window?.label || '24 小时'}新增`;
+    const growthLabel = t('hot.meta.windowGrowth', { window: detail.window?.label || windowLabel('24h') });
     const rows = [
-      ['来源类型', detail.sourceTypeLabel],
-      ['仓库', entry.source],
-      ['Stars', entry.stars === null ? null : `${formatCount(entry.stars)}${entry.starsCapturedAt ? `（截至 ${entry.starsCapturedAt}）` : ''}`],
+      [t('hot.meta.sourceType'), detail.sourceTypeLabel],
+      [t('hot.meta.repository'), entry.source],
+      [t('hot.meta.stars'), entry.stars === null ? null : formatStars(entry)],
       // 「全部」窗口的窗口值就是累计值，重复展示没有意义。
       [growthLabel, detail.window?.actual === 'all' || entry.windowInstalls === null ? null : `+${formatCount(entry.windowInstalls)}`],
-      ['累计安装', formatCount(entry.installs)],
-      ['收录于', detail.firstSeen ? detail.firstSeen.slice(0, 10) : null],
-      ['来源审核', detail.validation.sourceReview],
-      ['格式校验', detail.validation.formatCheck],
-      ['内容执行', detail.validation.execution],
-      ['完整性', detail.validation.integrity]
+      [t('hot.totalInstalls'), formatCount(entry.installs)],
+      [t('hot.meta.firstSeen'), detail.firstSeen ? detail.firstSeen.slice(0, 10) : null],
+      [t('hot.meta.sourceReview'), detail.validation.sourceReview],
+      [t('hot.meta.formatCheck'), detail.validation.formatCheck],
+      [t('hot.meta.execution'), detail.validation.execution],
+      [t('hot.meta.integrity'), detail.validation.integrity]
     ];
     for (const [key, value] of rows) {
       if (value === null || value === undefined || value === '') continue;
@@ -1122,7 +1122,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
       divider.className = 'side-divider';
       const note = document.createElement('p');
       note.className = 'detail-note';
-      note.textContent = '上游数据可能已过期。';
+      note.textContent = t('hot.upstreamStale');
       aside.append(divider, note);
     }
     return aside;
@@ -1274,7 +1274,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
 async function apiJson(url, options = {}) {
   const response = await fetch(url, {
     ...options,
-    headers: { 'Content-Type': 'application/json', ...(options.headers || {}) }
+    headers: localeHeaders({ 'Content-Type': 'application/json', ...(options.headers || {}) })
   });
   let payload = null;
   try {
@@ -1283,7 +1283,7 @@ async function apiJson(url, options = {}) {
     payload = null;
   }
   if (!response.ok) {
-    const message = payload?.error || `请求失败（${response.status}）`;
+    const message = payload?.error || t('hot.requestFailed', { status: response.status });
     const error = new Error(message);
     error.code = payload?.code || null;
     throw error;
@@ -1298,6 +1298,11 @@ function formatCount(value) {
   return `${trimZero((value / 1_000_000).toFixed(1))}M`;
 }
 
+function formatStars(entry) {
+  const stars = formatCount(entry.stars);
+  return entry.starsCapturedAt ? t('hot.meta.starsCaptured', { stars, date: entry.starsCapturedAt }) : stars;
+}
+
 function trimZero(text) {
   return text.endsWith('.0') ? text.slice(0, -2) : text;
 }
@@ -1306,7 +1311,7 @@ function formatClock(iso) {
   if (!iso) return '—';
   const date = new Date(iso);
   if (Number.isNaN(date.getTime())) return '—';
-  return date.toLocaleTimeString('zh-CN', { hour12: false });
+  return date.toLocaleTimeString(getIntlLocale(), { hour12: false });
 }
 
 function clampDays(raw) {

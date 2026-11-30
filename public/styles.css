@@ -295,6 +295,45 @@ textarea {
   outline-offset: 2px;
 }
 
+.locale-switch {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 2px;
+  border: 1px solid var(--hairline);
+  border-radius: 999px;
+  background: var(--canvas);
+  padding: 3px;
+}
+
+.locale-option {
+  min-width: 32px;
+  min-height: 28px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--muted);
+  padding: 0 8px;
+  font: 600 12px/1 var(--sans);
+  cursor: pointer;
+}
+
+.locale-option:hover,
+.locale-option:active {
+  background: transparent;
+  color: var(--ink);
+}
+
+.locale-option[aria-pressed="true"] {
+  background: var(--surface-card);
+  color: var(--ink);
+}
+
+.locale-option:focus-visible {
+  outline: 2px solid var(--primary-strong);
+  outline-offset: 2px;
+}
+
 .github-icon {
   width: 16px;
   height: 16px;

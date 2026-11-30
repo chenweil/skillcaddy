@@ -3,18 +3,28 @@
   "requireRulesFor": ["server.js", "lib/*.js", "scripts/*.js"],
   "rules": [
     {
+      "from": "lib/i18n.js",
+      "allow": ["lib/locales/*.js"],
+      "reason": "Leaf message catalog — request-scoped locale and zh/en message lookup shared by Web-reachable modules"
+    },
+    {
+      "from": "lib/locales/*.js",
+      "allow": [],
+      "reason": "Locale dictionaries — frozen key/message maps with no dependencies"
+    },
+    {
       "from": "lib/specGate.js",
       "allow": [],
       "reason": "Leaf module — spec-pipeline gate decisions shared by the check scripts and the test suite"
     },
     {
       "from": "lib/projectPath.js",
-      "allow": [],
+      "allow": ["lib/i18n.js"],
       "reason": "Leaf module — no internal dependencies"
     },
     {
       "from": "lib/enablementScope.js",
-      "allow": [],
+      "allow": ["lib/i18n.js"],
       "reason": "Leaf module — shared project/global enablement scope vocabulary"
     },
     {
@@ -39,7 +49,7 @@
     },
     {
       "from": "lib/sourcePolicy.js",
-      "allow": ["lib/roots.js"],
+      "allow": ["lib/roots.js", "lib/i18n.js"],
       "reason": "Leaf module — shared source boundary policy"
     },
     {
@@ -248,28 +258,28 @@
     },
     {
       "from": "lib/collectionSetup.js",
-      "allow": ["lib/roots.js"],
+      "allow": ["lib/roots.js", "lib/i18n.js"],
       "reason": "Collection setup policy — leaf module owning tracked contracts and read-only project readiness checks"
     },
     {
       "from": "lib/enablePlan.js",
-      "allow": ["lib/enablementScope.js", "lib/hermesStore.js"],
+      "allow": ["lib/enablementScope.js", "lib/hermesStore.js", "lib/i18n.js"],
       "reason": "Enable preflight — pure projection shared by API and TUI"
     },
     {
       "from": "lib/collectionEnablement.js",
-      "allow": ["lib/enablePlan.js", "lib/enablementScope.js", "lib/projectActions.js", "lib/roots.js", "lib/skillStore.js"],
+      "allow": ["lib/enablePlan.js", "lib/enablementScope.js", "lib/projectActions.js", "lib/roots.js", "lib/skillStore.js", "lib/i18n.js"],
       "importedBy": ["lib/tuiActions.js", "server.js"],
       "reason": "Deep Collection enablement lifecycle — owns planning, link application, outcome classification, and setup reminder refresh"
     },
     {
       "from": "lib/skillMetadata.js",
-      "allow": ["lib/projectPath.js", "lib/roots.js", "lib/sourcePolicy.js"],
+      "allow": ["lib/projectPath.js", "lib/roots.js", "lib/sourcePolicy.js", "lib/i18n.js"],
       "reason": "Metadata store — can validate inputs and source boundaries through leaf modules"
     },
     {
       "from": "lib/claudeStore.js",
-      "allow": ["lib/projectPath.js"],
+      "allow": ["lib/projectPath.js", "lib/i18n.js"],
       "reason": "Store layer — can only depend on leaf modules"
     },
     {
@@ -284,12 +294,12 @@
     },
     {
       "from": "lib/skillStore.js",
-      "allow": ["lib/claudeStore.js", "lib/collectionSetup.js", "lib/enablementScope.js", "lib/hermesStore.js", "lib/projectPath.js", "lib/roots.js", "lib/skillLinkStore.js", "lib/skillMetadata.js", "lib/sourcePolicy.js", "lib/sourceRegistry.js", "lib/sourceSkillDiscovery.js"],
+      "allow": ["lib/claudeStore.js", "lib/collectionSetup.js", "lib/enablementScope.js", "lib/hermesStore.js", "lib/projectPath.js", "lib/roots.js", "lib/skillLinkStore.js", "lib/skillMetadata.js", "lib/sourcePolicy.js", "lib/sourceRegistry.js", "lib/sourceSkillDiscovery.js", "lib/i18n.js"],
       "reason": "Store aggregation — getState reads skill, Claude, collection-setup, and registered-source state"
     },
     {
       "from": "lib/projectActions.js",
-      "allow": ["lib/skillStore.js", "lib/claudeStore.js"],
+      "allow": ["lib/skillStore.js", "lib/claudeStore.js", "lib/i18n.js"],
       "reason": "Coordinator — can depend on all stores and leaves"
     },
     {
@@ -309,7 +319,7 @@
     },
     {
       "from": "lib/catalog.js",
-      "allow": ["lib/sourceGitUrl.js", "lib/sourceManager.js", "lib/sourceRegistry.js"],
+      "allow": ["lib/sourceGitUrl.js", "lib/sourceManager.js", "lib/sourceRegistry.js", "lib/i18n.js"],
       "reason": "Catalog surface — installed detection over registry records plus the acquisition pipeline it reuses unchanged"
     },
     {
@@ -329,17 +339,17 @@
     },
     {
       "from": "lib/hot/hotRanking.js",
-      "allow": [],
+      "allow": ["lib/i18n.js"],
       "reason": "Leaf module — pure hot-window computation over supplied pages and snapshots"
     },
     {
       "from": "lib/hot/hotMetadata.js",
-      "allow": [],
+      "allow": ["lib/i18n.js"],
       "reason": "Leaf module — curated catalog overrides merge and category vocabulary"
     },
     {
       "from": "lib/hot/requestOrigin.js",
-      "allow": [],
+      "allow": ["lib/i18n.js"],
       "reason": "Leaf module — same-origin guard shared by every mutating endpoint"
     },
     {
@@ -354,12 +364,12 @@
     },
     {
       "from": "lib/hot/hotHttp.js",
-      "allow": ["lib/hot/requestOrigin.js"],
+      "allow": ["lib/hot/requestOrigin.js", "lib/i18n.js"],
       "reason": "HTTP surface — hot routing plus the shared origin guard, kept out of server.js so it is testable over a socket"
     },
     {
       "from": "lib/hot/hotApi.js",
-      "allow": ["lib/catalog.js", "lib/hot/hotMetadata.js", "lib/hot/skillPreview.js", "lib/sourceGitUrl.js"],
+      "allow": ["lib/catalog.js", "lib/hot/hotMetadata.js", "lib/hot/skillPreview.js", "lib/sourceGitUrl.js", "lib/i18n.js"],
       "reason": "Application layer — hot ranking, detail, install allowlist and refresh rate limit"
     },
     {

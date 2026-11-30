@@ -1,4 +1,5 @@
 import { emptyState } from './emptyState.js';
+import { t } from './i18n.js';
 
 // Claude Code 段复用与 .agents/skills 完全相同的 .enabled 组件。
 // 唯一差异：Claude Code 段有「同步」动作（项目 .agents/skills → Claude Code 软链），
@@ -7,12 +8,12 @@ export function renderClaudeStatus({ claude, skills, elements, onUnlink, onSync,
   const normalizedQuery = query.trim().toLowerCase();
   elements.unlinkClaude.disabled = isPreview || !claude || !claude.exists || claude.skills.length === 0;
   if (isPreview) {
-    elements.unlinkClaude.title = '预览模式只读：先在下方读取你自己的项目再操作';
+    elements.unlinkClaude.title = t('preview.readOnly');
     elements.syncClaude.disabled = true;
-    elements.syncClaude.title = '预览模式只读：先在下方读取你自己的项目再操作';
+    elements.syncClaude.title = t('preview.readOnly');
   } else {
     elements.syncClaude.disabled = !claude || !claude.exists;
-    elements.syncClaude.title = '把项目已启用的 skill 同步到 Claude Code';
+    elements.syncClaude.title = t('claude.syncTitle');
   }
   if (onSync) elements.syncClaude.onclick = onSync;
   if (!claude || !claude.exists) {
@@ -21,17 +22,17 @@ export function renderClaudeStatus({ claude, skills, elements, onUnlink, onSync,
     // 此前这里直接清空，整栏渲染成一片空白：用户既不知道这栏是什么，
     // 也不知道同栏标题里的「同步」就是填充它的入口。
     elements.claudeSkillList.replaceChildren(emptyState(
-      '还没有 Claude Code 入口',
-      '点这一栏标题右侧的「同步」，把 .agents/skills 已启用的 skill 同步到 Claude Code。'
+      t('claude.emptyTitle'),
+      t('claude.emptyDetail')
     ));
     return 0;
   }
 
   const filtered = claude.skills.filter((skill) => matchesEnabledQuery(skill, skills, normalizedQuery));
   elements.claudeResultCount.hidden = !normalizedQuery;
-  elements.claudeResultCount.textContent = normalizedQuery ? `显示 ${filtered.length}/${claude.skills.length}` : '';
+  elements.claudeResultCount.textContent = normalizedQuery ? t('enabled.resultCount', { shown: filtered.length, total: claude.skills.length }) : '';
   if (filtered.length === 0 && claude.skills.length > 0) {
-    elements.claudeSkillList.replaceChildren(emptyState('没有匹配的 skill', '换一个名称或来源，或清空上方搜索。'));
+    elements.claudeSkillList.replaceChildren(emptyState(t('common.noMatch'), t('enabled.noMatchDetail')));
     return 0;
   }
 
@@ -59,8 +60,8 @@ function renderClaudeSkills({ skills, sourceSkills, elements, onUnlink, isPrevie
   elements.claudeSkillList.replaceChildren();
   if (skills.length === 0) {
     elements.claudeSkillList.append(emptyState(
-      'Claude Code 还没有同步任何 skill',
-      '点这一栏标题右侧的「同步」，把 .agents/skills 已启用的 skill 同步过来。'
+      t('claude.noneSyncedTitle'),
+      t('claude.noneSyncedDetail')
     ));
     return;
   }
@@ -81,7 +82,7 @@ function renderClaudeSkills({ skills, sourceSkills, elements, onUnlink, isPrevie
       <div class="actions"></div>
     `;
     item.querySelector('.name').textContent = skill.alias;
-    item.querySelector('.path').textContent = skill.targetPath || (skill.isSymlink ? '断开的软链接' : '非软链接条目');
+    item.querySelector('.path').textContent = skill.targetPath || t(skill.isSymlink ? 'claude.brokenLink' : 'claude.notSymlink');
 
     // Claude Code 软链的目标是某个 skill 原件；按 alias 找到来源后挂上 source 徽标，
     // 视觉上与 .agents/skills 列表对齐（同源同名条目也能靠徽标区分）。
@@ -89,7 +90,7 @@ function renderClaudeSkills({ skills, sourceSkills, elements, onUnlink, isPrevie
     const sourceChip = item.querySelector('.enabled-source');
     if (sourceSkill) {
       sourceChip.textContent = sourceSkill.source;
-      sourceChip.title = `${sourceSkill.collection} 来源`;
+      sourceChip.title = t('enabled.sourceChipTitle', { collection: sourceSkill.collection });
       const description = sourceSkill.note || sourceSkill.description;
       if (description) item.title = description;
     } else {
@@ -100,18 +101,18 @@ function renderClaudeSkills({ skills, sourceSkills, elements, onUnlink, isPrevie
     button.className = 'secondary danger';
     button.type = 'button';
     // 与 agents 列表一致：单条用「移除」。
-    button.textContent = '移除';
+    button.textContent = t('common.remove');
     button.dataset.focusKey = `claude-remove:${skill.alias}`;
     button.dataset.focusFallbackSelector = '#claudeSkillList [data-focus-key^="claude-remove:"]:not(:disabled)';
     button.dataset.focusFallbackKey = 'enabled-search';
-    button.setAttribute('aria-label', `从 Claude Code 移除 ${skill.alias}`);
+    button.setAttribute('aria-label', t('claude.removeAria', { alias: skill.alias }));
     button.disabled = isPreview || !skill.isSymlink;
     if (!skill.isSymlink) {
-      button.textContent = '不可移除';
-      button.title = '非软链接条目无法移除';
-      button.setAttribute('aria-label', `${skill.alias} 不是软链接，无法移除`);
+      button.textContent = t('claude.cannotRemove');
+      button.title = t('claude.cannotRemoveTitle');
+      button.setAttribute('aria-label', t('claude.cannotRemoveAria', { alias: skill.alias }));
     }
-    if (isPreview) button.title = '预览模式只读：先在下方读取你自己的项目再操作';
+    if (isPreview) button.title = t('preview.readOnly');
     button.addEventListener('click', () => onUnlink(skill.alias));
     item.querySelector('.actions').append(button);
     elements.claudeSkillList.append(item);

@@ -1,4 +1,5 @@
 import { emptyState } from './emptyState.js';
+import { t } from './i18n.js';
 
 export function renderAgentsSkills({ enabled, skills, elements, onDisable, scope = 'project', isPreview = false, query = '' }) {
   const config = scopeConfig(scope, elements);
@@ -8,10 +9,10 @@ export function renderAgentsSkills({ enabled, skills, elements, onDisable, scope
   const filtered = enabled.filter((skill) => matchesEnabledQuery(skill, skills, normalizedQuery));
   clearButton.disabled = isPreview && config.previewOnly ? true : !enabled.some((skill) => skill.canDisable ?? skill.isSymlink);
   if (isPreview && config.previewOnly) {
-    clearButton.title = '预览模式只读：先在下方读取你自己的项目再操作';
+    clearButton.title = t('preview.readOnly');
   }
   config.resultCount.hidden = !normalizedQuery;
-  config.resultCount.textContent = normalizedQuery ? `显示 ${filtered.length}/${enabled.length}` : '';
+  config.resultCount.textContent = normalizedQuery ? t('enabled.resultCount', { shown: filtered.length, total: enabled.length }) : '';
   list.replaceChildren();
   if (enabled.length === 0) {
     list.append(emptyState(
@@ -21,7 +22,7 @@ export function renderAgentsSkills({ enabled, skills, elements, onDisable, scope
     return 0;
   }
   if (filtered.length === 0) {
-    list.append(emptyState('没有匹配的 skill', '换一个名称或来源，或清空上方搜索。'));
+    list.append(emptyState(t('common.noMatch'), t('enabled.noMatchDetail')));
     return 0;
   }
 
@@ -47,7 +48,7 @@ export function renderAgentsSkills({ enabled, skills, elements, onDisable, scope
     if (sourceSkill) {
       // 同名 skill 可能来自多个来源：alias 旁标注来源，否则两行同名条目无法区分。
       sourceChip.textContent = sourceSkill.source;
-      sourceChip.title = `${sourceSkill.collection} 来源`;
+      sourceChip.title = t('enabled.sourceChipTitle', { collection: sourceSkill.collection });
     } else {
       sourceChip.hidden = true;
     }
@@ -61,14 +62,19 @@ export function renderAgentsSkills({ enabled, skills, elements, onDisable, scope
     button.type = 'button';
     // 单条用「移除」，只有整栏批量才叫「清空」：此前两者共用一个词，
     // 光看标签分不出作用域。
-    button.textContent = '移除';
+    button.textContent = t('common.remove');
     button.dataset.focusKey = `${config.key}-remove:${skill.alias}`;
     button.dataset.focusFallbackSelector = `${config.selector} [data-focus-key^="${config.key}-remove:"]:not(:disabled)`;
     button.dataset.focusFallbackKey = 'enabled-search';
-    button.setAttribute('aria-label', `从${config.label} ${config.directory} 移除 ${skill.alias}${sourceSkill ? `（${sourceSkill.source}）` : ''}`);
+    button.setAttribute('aria-label', t('enabled.removeAria', {
+      scope: config.label,
+      directory: config.directory,
+      alias: skill.alias,
+      source: sourceSkill ? t('enabled.removeAriaSource', { source: sourceSkill.source }) : ''
+    }));
     button.disabled = isPreview && config.previewOnly ? true : !(skill.canDisable ?? skill.isSymlink);
     if (isPreview && config.previewOnly) {
-      button.title = '预览模式只读：先在下方读取你自己的项目再操作';
+      button.title = t('preview.readOnly');
     }
     button.addEventListener('click', () => onDisable(skill.alias));
     item.querySelector('.actions').append(button);
@@ -98,15 +104,15 @@ function scopeConfig(scope, elements) {
   if (scope === 'global') {
     return {
       key: 'global',
-      label: '全局',
+      label: t('scope.label.global'),
       directory: '.agents/skills',
       list: elements.globalList,
       clearButton: elements.disableGlobal,
       resultCount: elements.globalResultCount,
       selector: '#globalList',
       previewOnly: false,
-      emptyTitle: '还没有全局 skill',
-      emptyDetail: '在原件库中选择「启用到全局」，即可让所有项目使用。'
+      emptyTitle: t('enabled.globalEmptyTitle'),
+      emptyDetail: t('enabled.globalEmptyDetail')
     };
   }
   if (scope === 'hermes') {
@@ -119,20 +125,20 @@ function scopeConfig(scope, elements) {
       resultCount: elements.hermesResultCount,
       selector: '#hermesList',
       previewOnly: false,
-      emptyTitle: '还没有 Hermes skill',
-      emptyDetail: '在原件库中选择「启用到 Hermes」，只会管理 eligible 的 official/github/personal skill。'
+      emptyTitle: t('enabled.hermesEmptyTitle'),
+      emptyDetail: t('enabled.hermesEmptyDetail')
     };
   }
   return {
     key: 'agents',
-    label: '当前项目',
+    label: t('scope.label.project'),
     directory: '.agents/skills',
     list: elements.enabledList,
     clearButton: elements.disableAgents,
     resultCount: elements.agentsResultCount,
     selector: '#enabledList',
     previewOnly: true,
-    emptyTitle: '当前项目还没有启用 skill',
-    emptyDetail: '在「Skill 原件库」里展开任意分组，点「启用 agents skill」即可加入这里。'
+    emptyTitle: t('enabled.projectEmptyTitle'),
+    emptyDetail: t('enabled.projectEmptyDetail')
   };
 }

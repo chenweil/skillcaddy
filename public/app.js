@@ -2,6 +2,10 @@ import { renderAgentsSkills } from './agentsUi.js';
 import { renderClaudeStatus } from './claudeUi.js';
 import { emptyState } from './emptyState.js';
 import { createHotView } from './hotUi.js';
+import { applyStaticTranslations, getLocale, localeHeaders, setLocale, t } from './i18n.js';
+
+// 静态文案先于任何渲染替换成当前语言，后续动态渲染只会覆盖自己负责的节点。
+applyStaticTranslations();
 
 const PROJECT_HISTORY_KEY = 'skillcaddy.projectHistory';
 const MAX_PROJECT_HISTORY = 8;
@@ -101,7 +105,7 @@ elements.controlsForm.addEventListener('submit', (event) => {
   loadState({ feedback: true });
 });
 elements.addProject.addEventListener('click', addCurrentProject);
-elements.refreshButton.addEventListener('click', () => loadState({ button: elements.refreshButton, feedback: true, label: '刷新' }));
+elements.refreshButton.addEventListener('click', () => loadState({ button: elements.refreshButton, feedback: true, busyText: t('common.refreshing'), doneKey: 'common.refreshed' }));
 elements.sourceFilter.addEventListener('change', renderSkills);
 // 每个按键全量重建列表 DOM 在几百个 skill 时会卡顿，防抖到停顿后再渲染。
 elements.skillSearch.addEventListener('input', (event) => {
@@ -168,6 +172,7 @@ document.addEventListener('keydown', (event) => {
   if ((!isEditable || isSearchBox) && hasActiveFilter()) clearFilters();
 });
 
+initializeLocaleSwitch();
 initializeProjectPathFromUrl();
 initializeHeroState();
 await Promise.all([loadState(), loadVersion()]);
@@ -313,7 +318,8 @@ function applyRoute(route, options = {}) {
 }
 
 async function loadState(options = {}) {
-  const action = options.label || '读取项目';
+  const busyText = options.busyText || t('project.loading');
+  const doneKey = options.doneKey || 'project.loaded';
   const button = options.button === undefined ? elements.loadProject : options.button;
   const task = async () => {
     const projectPath = elements.projectPath.value.trim();
@@ -328,7 +334,7 @@ async function loadState(options = {}) {
         url.searchParams.delete('projectPath');
         window.history.replaceState({}, '', url);
       }
-      setMessage(`项目路径不存在：${nextState.projectPath}`, true);
+      setMessage(t('project.missing', { path: nextState.projectPath }), true);
       return;
     }
     Object.assign(state, nextState);
@@ -336,10 +342,10 @@ async function loadState(options = {}) {
     rememberProject(state.projectPath);
     syncProjectPathToUrl(state.projectPath);
     render();
-    if (options.feedback) setMessage(`已${action}：${state.projectPath}`);
+    if (options.feedback) setMessage(t(doneKey, { path: state.projectPath }));
   };
 
-  button ? await withButtonState(button, `${action}中`, task) : await task();
+  button ? await withButtonState(button, busyText, task) : await task();
 }
 
 function render() {
@@ -356,8 +362,8 @@ function renderAll() {
   elements.heroAgentsCount.textContent = state.enabled.length;
   elements.heroClaudeCount.textContent = state.claude?.skills?.length || 0;
   elements.activeProject.textContent = isPreviewSession
-    ? `默认预览：${state.projectPath || 'skillcaddy 仓库'}（在下方输入你的项目路径后点「读取项目」）`
-    : state.projectPath || '等待读取项目路径';
+    ? t('project.preview', { path: state.projectPath || t('project.previewRepo') })
+    : state.projectPath || t('project.waiting');
   renderEnabledPanel();
   renderAdvice();
   renderProjectHistory();
@@ -394,7 +400,7 @@ function updateEnabledSearchSummary(query, matchedCounts) {
     + state.global.length
     + (isHermesEnabled() ? state.hermes.length : 0);
   const matched = matchedCounts.reduce((sum, count) => sum + count, 0);
-  elements.enabledSearchSummary.textContent = `命中 ${matched} / ${total} 个已启用条目`;
+  elements.enabledSearchSummary.textContent = t('enabled.searchSummary', { matched, total });
 }
 
 function renderProjectHistory() {
@@ -425,8 +431,8 @@ function renderProjectHistory() {
     removeButton.dataset.focusKey = `project-remove:${projectPath}`;
     removeButton.dataset.focusFallbackSelector = '#projectHistory .project-chip-remove';
     removeButton.dataset.focusFallbackKey = 'project-path';
-    removeButton.title = `移除项目：${projectPath}`;
-    removeButton.setAttribute('aria-label', `从历史移除项目：${projectPath}`);
+    removeButton.title = t('project.removeTitle', { path: projectPath });
+    removeButton.setAttribute('aria-label', t('project.removeAria', { path: projectPath }));
     removeButton.addEventListener('click', () => forgetProject(projectPath));
 
     item.append(button, removeButton);
@@ -437,13 +443,13 @@ function renderProjectHistory() {
 function addCurrentProject() {
   const projectPath = elements.projectPath.value.trim();
   if (!projectPath) {
-    setMessage('请输入项目路径后再添加', true);
+    setMessage(t('project.addEmpty'), true);
     return;
   }
 
   rememberProject(projectPath);
   renderProjectHistory();
-  setMessage(`已添加项目：${projectPath}`);
+  setMessage(t('project.added', { path: projectPath }));
 }
 
 function rememberProject(projectPath) {
@@ -459,7 +465,7 @@ function forgetProject(projectPath, { announce = true } = {}) {
   if (state.projectHistory.length === before) return;
   localStorage.setItem(PROJECT_HISTORY_KEY, JSON.stringify(state.projectHistory));
   withPreservedFocus(renderProjectHistory);
-  if (announce) setMessage(`已移除项目：${projectPath}`);
+  if (announce) setMessage(t('project.removed', { path: projectPath }));
 }
 
 /**
@@ -578,14 +584,14 @@ function renderAdvice() {
     item.querySelector('strong').textContent = advice.title;
     item.querySelector('p').textContent = advice.detail;
     // 严重级别必须有文字表达，不能只靠颜色区分。
-    item.querySelector('.advice-severity').textContent = advice.severity === 'warning' ? '注意' : '提示';
+    item.querySelector('.advice-severity').textContent = t(advice.severity === 'warning' ? 'advice.warning' : 'advice.info');
     item.querySelector('.advice-type').textContent = advice.type;
     const setupAction = (advice.actions || []).find((action) => action.type === 'run-setup-skill');
     if (setupAction) {
       const button = document.createElement('button');
       button.className = 'secondary advice-action';
       button.type = 'button';
-      button.textContent = '查看配置指引';
+      button.textContent = t('advice.setupGuide');
       button.dataset.focusKey = `advice-action:${index}`;
       button.addEventListener('click', () => setMessage(setupAction.instruction));
       item.querySelector('div').append(button);
@@ -671,21 +677,21 @@ function renderSkillList() {
           <span class="badge"></span>
           <div class="group-actions">
             <div class="scope-action-group project-scope-actions">
-              <span class="scope-label">项目</span>
+              <span class="scope-label">${t('scope.project')}</span>
               <button class="icon-button group-enable-all" type="button">+</button>
-              <button class="icon-button group-disable-all danger" type="button" title="清空该库已启用的 skill" aria-label="清空该库已启用的 skill">×</button>
+              <button class="icon-button group-disable-all danger" type="button" title="${t('group.disableProject')}" aria-label="${t('group.disableProject')}">×</button>
             </div>
             <span class="scope-divider" aria-hidden="true"></span>
             <div class="scope-action-group global-scope-actions">
-              <span class="scope-label">全局</span>
-              <button class="icon-button group-enable-global" type="button" title="批量启用到全局">+</button>
-              <button class="icon-button group-disable-global danger" type="button" title="清空该库的全局 skill" aria-label="清空该库的全局 skill">×</button>
+              <span class="scope-label">${t('scope.global')}</span>
+              <button class="icon-button group-enable-global" type="button" title="${t('group.enableGlobal')}">+</button>
+              <button class="icon-button group-disable-global danger" type="button" title="${t('group.disableGlobal')}" aria-label="${t('group.disableGlobal')}">×</button>
             </div>
             <span class="scope-divider" aria-hidden="true"></span>
             <div class="scope-action-group hermes-scope-actions">
               <span class="scope-label">Hermes</span>
-              <button class="icon-button group-enable-hermes" type="button" title="批量启用到 Hermes">+</button>
-              <button class="icon-button group-disable-hermes danger" type="button" title="清空该库的 Hermes skill" aria-label="清空该库的 Hermes skill">×</button>
+              <button class="icon-button group-enable-hermes" type="button" title="${t('group.enableHermes')}">+</button>
+              <button class="icon-button group-disable-hermes danger" type="button" title="${t('group.disableHermes')}" aria-label="${t('group.disableHermes')}">×</button>
             </div>
           </div>
           <p></p>
@@ -722,8 +728,8 @@ function renderSkillList() {
     enableAllButton.textContent = enabledSkills.length > 0 ? `${enabledSkills.length}/${group.skills.length}` : '+';
     // 可见文字必须出现在可访问名里，否则语音控制用户念不出这个按钮。
     const enableAllLabel = enabledSkills.length > 0
-      ? `已启用 ${enabledSkills.length}/${group.skills.length}，批量启用该库其余 skill`
-      : '批量启用该库全部 skill';
+      ? t('group.enableProjectPartial', { enabled: enabledSkills.length, total: group.skills.length })
+      : t('group.enableProjectAll');
     enableAllButton.title = enableAllLabel;
     enableAllButton.setAttribute('aria-label', enableAllLabel);
     if (enabledSkills.length === group.skills.length) enableAllButton.classList.add('is-complete');
@@ -733,8 +739,8 @@ function renderSkillList() {
     // 与项目 + 保持一致：有已全局启用时显示进度计数，否则显示 +。
     globalEnableButton.textContent = globalEnabledSkills.length > 0 ? `${globalEnabledSkills.length}/${group.skills.length}` : '+';
     const globalEnableLabel = globalEnabledSkills.length > 0
-      ? `已全局启用 ${globalEnabledSkills.length}/${group.skills.length}，批量启用该库其余 skill 到全局`
-      : '批量启用该库全部 skill 到全局';
+      ? t('group.enableGlobalPartial', { enabled: globalEnabledSkills.length, total: group.skills.length })
+      : t('group.enableGlobalAll');
     globalEnableButton.title = globalEnableLabel;
     globalEnableButton.setAttribute('aria-label', globalEnableLabel);
     if (globalEnabledSkills.length === group.skills.length) globalEnableButton.classList.add('is-complete');
@@ -751,8 +757,8 @@ function renderSkillList() {
     hermesEnableButton.dataset.focusKey = `group-enable-hermes:${group.key}`;
     hermesEnableButton.textContent = hermesEnabledSkills.length > 0 ? `${hermesEnabledSkills.length}/${group.skills.length}` : '+';
     const hermesEnableLabel = hermesEnabledSkills.length > 0
-      ? `已启用到 Hermes ${hermesEnabledSkills.length}/${group.skills.length}，批量启用该库其余 eligible skill 到 Hermes`
-      : '批量启用该库全部 eligible skill 到 Hermes';
+      ? t('group.enableHermesPartial', { enabled: hermesEnabledSkills.length, total: group.skills.length })
+      : t('group.enableHermesAll');
     hermesEnableButton.title = hermesEnableLabel;
     hermesEnableButton.setAttribute('aria-label', hermesEnableLabel);
     if (hermesEnabledSkills.length === group.skills.length) hermesEnableButton.classList.add('is-complete');
@@ -780,26 +786,26 @@ function filterSignature() {
 
 function describeActiveFilter() {
   const parts = [];
-  if (state.searchQuery) parts.push(`搜索「${elements.skillSearch.value.trim()}」`);
-  if (elements.sourceFilter.value) parts.push(`来源 ${elements.sourceFilter.value}`);
-  if (state.activeTag) parts.push(`标签 ${state.activeTag}`);
+  if (state.searchQuery) parts.push(t('filter.search', { query: elements.skillSearch.value.trim() }));
+  if (elements.sourceFilter.value) parts.push(t('filter.source', { source: elements.sourceFilter.value }));
+  if (state.activeTag) parts.push(t('filter.tag', { tag: state.activeTag }));
   return parts.join(' · ');
 }
 
 function libraryEmpty() {
-  return emptyState('还没有 skill 原件', '把 skill 目录放入 official、github 或 personal，然后点右上角刷新。');
+  return emptyState(t('library.emptyTitle'), t('library.emptyDetail'));
 }
 
 function filteredEmpty() {
   const element = emptyState(
-    '没有匹配的 skill',
-    `当前筛选：${describeActiveFilter()}。库里共有 ${state.stats.total} 个 skill。`
+    t('common.noMatch'),
+    t('library.filteredDetail', { filter: describeActiveFilter(), total: state.stats.total })
   );
 
   const button = document.createElement('button');
   button.className = 'secondary empty-action';
   button.type = 'button';
-  button.textContent = '清除筛选条件';
+  button.textContent = t('library.clearFilters');
   button.dataset.focusKey = 'clear-filters';
   button.addEventListener('click', clearFilters);
   element.append(button);
@@ -882,7 +888,7 @@ function renderSkill(skill, enabledTargets, globalTargets = new Set(), hermesTar
       // 无备注时整行不渲染：171 行里 86 行是「未填写备注」空占位，没有信息量。
       noteElement.remove();
     }
-    item.querySelector('.meta').textContent = skill.description || (skill.hasSkillFile ? '未填写 description' : '缺少 SKILL.md');
+    item.querySelector('.meta').textContent = skill.description || t(skill.hasSkillFile ? 'skill.noDescription' : 'skill.missingSkillFile');
     item.querySelector('.path').textContent = skill.path;
     // 原件库卡片与已启用卡片保持同一悬停契约：优先展示人为备注，其次回退到 description。
     const hoverText = skill.note || skill.description;
@@ -903,7 +909,7 @@ function renderSkill(skill, enabledTargets, globalTargets = new Set(), hermesTar
     editButton.className = 'secondary';
     editButton.type = 'button';
     editButton.dataset.focusKey = `skill-edit:${skill.id}`;
-    editButton.textContent = state.editingSkillId === skill.id ? '收起备注' : '编辑备注';
+    editButton.textContent = t(state.editingSkillId === skill.id ? 'skill.collapseNote' : 'skill.editNote');
     editButton.addEventListener('click', () => {
       state.editingSkillId = state.editingSkillId === skill.id ? '' : skill.id;
       renderSkills();
@@ -917,9 +923,9 @@ function renderSkill(skill, enabledTargets, globalTargets = new Set(), hermesTar
     const button = document.createElement('button');
     button.type = 'button';
     button.dataset.focusKey = `skill-enable:${skill.id}`;
-    button.textContent = isEnabled ? '已启用' : '启用 agents skill';
+    button.textContent = t(isEnabled ? 'skill.enabled' : 'skill.enableProject');
     // 无理由的灰按钮会让用户反复尝试后放弃：禁用必须给出原因和解法。
-    const archivedReason = 'archived 来源不参与启用；如需使用，请先把 skill 目录移回 official、github 或 personal';
+    const archivedReason = t('skill.archivedReason');
     if (isEnabled) {
       // 已启用是状态而非禁用：用 aria-disabled 保留可聚焦性，
       // 键盘和读屏用户才能停在这里听到「已启用」。
@@ -928,7 +934,7 @@ function renderSkill(skill, enabledTargets, globalTargets = new Set(), hermesTar
     } else if (skill.source === 'archived') {
       button.disabled = true;
       button.title = archivedReason;
-      button.setAttribute('aria-label', `启用 agents skill（不可用）：${archivedReason}`);
+      button.setAttribute('aria-label', t('skill.unavailable', { action: t('skill.enableProject'), reason: archivedReason }));
     }
     button.addEventListener('click', () => {
       if (button.getAttribute('aria-disabled') === 'true') return;
@@ -939,14 +945,14 @@ function renderSkill(skill, enabledTargets, globalTargets = new Set(), hermesTar
     const globalButton = document.createElement('button');
     globalButton.type = 'button';
     globalButton.dataset.focusKey = `skill-enable-global:${skill.id}`;
-    globalButton.textContent = isGloballyEnabled ? '已全局启用' : '启用到全局';
+    globalButton.textContent = t(isGloballyEnabled ? 'skill.globalEnabled' : 'skill.enableGlobal');
     if (isGloballyEnabled) {
       globalButton.classList.add('is-enabled');
       globalButton.setAttribute('aria-disabled', 'true');
     } else if (skill.source === 'archived') {
       globalButton.disabled = true;
       globalButton.title = archivedReason;
-      globalButton.setAttribute('aria-label', `启用到全局（不可用）：${archivedReason}`);
+      globalButton.setAttribute('aria-label', t('skill.unavailable', { action: t('skill.enableGlobal'), reason: archivedReason }));
     }
     globalButton.addEventListener('click', () => {
       if (globalButton.getAttribute('aria-disabled') === 'true') return;
@@ -959,16 +965,16 @@ function renderSkill(skill, enabledTargets, globalTargets = new Set(), hermesTar
     const hermesButton = document.createElement('button');
     hermesButton.type = 'button';
     hermesButton.dataset.focusKey = `skill-enable-hermes:${skill.id}`;
-    hermesButton.textContent = isHermesEnabled ? '已启用 Hermes' : '启用 Hermes';
+    hermesButton.textContent = t(isHermesEnabled ? 'skill.hermesEnabled' : 'skill.enableHermes');
     const hermesEligible = ['official', 'github', 'personal'].includes(skill.source);
-    const hermesReason = 'Hermes 只接受 official、github 或 personal 来源的 skill';
+    const hermesReason = t('skill.hermesReason');
     if (isHermesEnabled) {
       hermesButton.classList.add('is-enabled');
       hermesButton.setAttribute('aria-disabled', 'true');
     } else if (!hermesEligible) {
       hermesButton.disabled = true;
       hermesButton.title = hermesReason;
-      hermesButton.setAttribute('aria-label', `启用 Hermes（不可用）：${hermesReason}`);
+      hermesButton.setAttribute('aria-label', t('skill.unavailable', { action: t('skill.enableHermes'), reason: hermesReason }));
     }
     hermesButton.addEventListener('click', () => {
       if (hermesButton.getAttribute('aria-disabled') === 'true') return;
@@ -985,7 +991,7 @@ function renderTagTabs() {
   elements.tagTabs.replaceChildren();
   if (tags.length === 0) return;
 
-  const allButton = tagTabButton('全部标签', state.activeTag === '', 'tag:');
+  const allButton = tagTabButton(t('library.allTags'), state.activeTag === '', 'tag:');
   allButton.addEventListener('click', () => {
     state.activeTag = '';
     renderLibrary();
@@ -1057,7 +1063,7 @@ function renderBulkStatus(container, skill) {
   if (skill.autoEnable !== false) return;
   const badge = document.createElement('span');
   badge.className = 'tag-pill is-muted';
-  badge.textContent = '不参与批量启用';
+  badge.textContent = t('skill.excludedFromBulk');
   container.append(badge);
 }
 
@@ -1066,20 +1072,20 @@ function renderMetadataEditor(container, skill) {
   form.className = 'metadata-form';
   form.innerHTML = `
     <label>
-      <span>备注</span>
+      <span>${t('metadata.note')}</span>
       <textarea name="note" rows="3" maxlength="500"></textarea>
     </label>
     <label>
-      <span>Tags</span>
+      <span>${t('metadata.tags')}</span>
       <input name="tags" type="text" placeholder="Developer Tools, Productivity">
     </label>
     <label class="toggle-field">
       <input name="autoEnable" type="checkbox">
-      <span>参与库级批量启用</span>
+      <span>${t('metadata.autoEnable')}</span>
     </label>
     <div class="metadata-actions">
-      <button type="submit">保存</button>
-      <button class="secondary" type="button">取消</button>
+      <button type="submit">${t('common.save')}</button>
+      <button class="secondary" type="button">${t('common.cancel')}</button>
     </div>
   `;
   form.elements.note.value = skill.note || '';
@@ -1172,7 +1178,9 @@ async function enableGroup(group, scope = 'project', button = null) {
   const pendingSetups = plan.setups;
 
   if (skills.length === 0) {
-    setMessage(skipped.length ? `${group.collection} 没有需要启用的 skill，已跳过 ${skipped.length} 个不参与批量启用` : `${group.collection} 没有需要启用的 skill`);
+    setMessage(skipped.length
+      ? t('bulk.nothingToEnableSkipped', { collection: group.collection, n: skipped.length })
+      : t('bulk.nothingToEnable', { collection: group.collection }));
     return;
   }
 
@@ -1189,25 +1197,25 @@ async function enableGroup(group, scope = 'project', button = null) {
       }
     });
 
-    const parts = [`已处理 ${group.collection}`];
-    if (result.counts.enabled) parts.push(`启用 ${result.counts.enabled}`);
-    if (result.counts.unchanged) parts.push(`已存在 ${result.counts.unchanged}`);
-    if (result.counts.skipped) parts.push(`跳过 ${result.counts.skipped}`);
+    const parts = [t('bulk.processed', { collection: group.collection })];
+    if (result.counts.enabled) parts.push(t('bulk.enabledCount', { n: result.counts.enabled }));
+    if (result.counts.unchanged) parts.push(t('bulk.unchangedCount', { n: result.counts.unchanged }));
+    if (result.counts.skipped) parts.push(t('bulk.skippedCount', { n: result.counts.skipped }));
     if (result.counts.failed) {
       const failedAliases = (result.outcomes || [])
         .filter((outcome) => outcome.status === 'failed')
         .map((outcome) => outcome.alias)
         .filter(Boolean);
       parts.push(failedAliases.length
-        ? `以下 ${failedAliases.length} 个未能启用，可单独重试：${failedAliases.join('、')}`
-        : `失败 ${result.counts.failed}`);
+        ? t('bulk.failedList', { n: failedAliases.length, list: joinList(failedAliases) })
+        : t('bulk.failedCount', { n: result.counts.failed }));
     }
     await loadState({ button: null });
     const refreshedSetups = result.refresh.ok ? result.setups : pendingSetups;
     const remainingSetups = refreshedSetups.filter((setup) => setup.status !== 'ready');
-    if (scope === 'project' && remainingSetups.length > 0) parts.push(`待配置：${remainingSetups.map((setup) => setup.setupSkillName).join('、')}`);
-    if (!result.refresh.ok) parts.push(`配置提醒刷新失败：${result.refresh.error}`);
-    setMessage(parts.join('，'), result.counts.failed > 0 || !result.refresh.ok);
+    if (scope === 'project' && remainingSetups.length > 0) parts.push(t('bulk.pendingSetup', { list: joinList(remainingSetups.map((setup) => setup.setupSkillName)) }));
+    if (!result.refresh.ok) parts.push(t('bulk.refreshFailed', { error: result.refresh.error }));
+    setMessage(joinClauses(parts), result.counts.failed > 0 || !result.refresh.ok);
   };
 
   button ? await withButtonState(button, '…', run) : await run();
@@ -1228,25 +1236,26 @@ function confirmSetupPreflight(skillIds) {
   const setups = findSetupsForSkillIds(skillIds).filter((setup) => setup.status !== 'ready');
   if (setups.length === 0) return true;
   const detail = setups.map((setup) => {
-    const status = setup.status === 'partial' ? '配置不完整' : '尚未配置';
-    return `${setup.id}：${status}\n初始化 skill：${setup.setupSkillName}\n缺少：${setup.missingArtifacts.join('、')}`;
+    const status = t(setup.status === 'partial' ? 'setup.statusPartial' : 'setup.statusMissing');
+    return t('setup.preflightItem', { id: setup.id, status, skill: setup.setupSkillName, missing: joinList(setup.missingArtifacts) });
   }).join('\n\n');
-  return window.confirm(`${detail}\n\n可以先启用，但完成配置前不能视为已就绪。启用后请在 Agent 中运行初始化 skill。`);
+  return window.confirm(t('setup.preflightConfirm', { detail }));
 }
 
 function setupStatusLabel(setup) {
-  if (setup.status === 'missing') return setup.affectedEnabledSkillIds.length > 0 ? '待配置' : '需初始化';
-  return { partial: '配置不完整', ready: '已就绪', invalid: '配置无效' }[setup.status] || setup.status;
+  if (setup.status === 'missing') return t(setup.affectedEnabledSkillIds.length > 0 ? 'setup.badgePending' : 'setup.badgeNeedsInit');
+  const key = { partial: 'setup.statusPartial', ready: 'setup.badgeReady', invalid: 'setup.badgeInvalid' }[setup.status];
+  return key ? t(key) : setup.status;
 }
 
 function setupTooltip(setup) {
   const tooltips = {
-    missing: '尚未配置，启用后需运行初始化 skill',
-    partial: '仅完成部分配置，请运行初始化 skill',
-    ready: '已完成初始化配置',
-    invalid: '配置定义无效，请检查 collection-metadata 文件'
+    missing: 'setup.tipMissing',
+    partial: 'setup.tipPartial',
+    ready: 'setup.tipReady',
+    invalid: 'setup.tipInvalid'
   };
-  return tooltips[setup.status] || '';
+  return tooltips[setup.status] ? t(tooltips[setup.status]) : '';
 }
 
 function findSourceInfo(groupKey) {
@@ -1280,11 +1289,11 @@ async function disableGroup(group, scope = 'project', button = null) {
     .filter(Boolean);
 
   if (aliases.length === 0) {
-    setMessage(`${group.collection} 没有可清空的${scopeLabel(scope)} skill`);
+    setMessage(t('bulk.nothingToClearGroup', { collection: group.collection, scope: scopeLabel(scope) }));
     return;
   }
 
-  if (!confirmBulkClear(`清空 ${group.collection} 的 ${aliases.length} 个 skill？`, aliases.length)) return;
+  if (!confirmBulkClear(t('bulk.confirmClearGroup', { collection: group.collection, n: aliases.length }), aliases.length)) return;
 
   const run = async () => {
     let removed = 0;
@@ -1316,17 +1325,17 @@ async function disableGroup(group, scope = 'project', button = null) {
         failed.push(alias);
       } finally {
         settled += 1;
-        setMessage(`清空 ${group.collection} 中：${settled}/${aliases.length}`);
+        setMessage(t('bulk.clearingProgress', { collection: group.collection, done: settled, total: aliases.length }));
       }
     });
 
-    const parts = [`已清空${scopeLabel(scope)} ${group.collection}`];
-    if (removed) parts.push(`${removed} 个${scopeLabel(scope)} skill`);
-    if (claudeRemoved) parts.push(`${claudeRemoved} 个 Claude Code skill`);
-    if (unchanged) parts.push(`已不存在 ${unchanged}`);
+    const parts = [t('bulk.clearedGroup', { scope: scopeLabel(scope), collection: group.collection })];
+    if (removed) parts.push(t('bulk.removedCount', { n: removed, scope: scopeLabel(scope) }));
+    if (claudeRemoved) parts.push(t('bulk.claudeRemovedCount', { n: claudeRemoved }));
+    if (unchanged) parts.push(t('bulk.missingCount', { n: unchanged }));
     // 只报失败个数的话，用户既不知道是哪些，也无从判断该重试还是手工处理。
-    if (failed.length) parts.push(`以下 ${failed.length} 个未能清空，可单独重试：${failed.join('、')}`);
-    setMessage(parts.join('，'), failed.length > 0);
+    if (failed.length) parts.push(t('bulk.clearFailedList', { n: failed.length, list: joinList(failed) }));
+    setMessage(joinClauses(parts), failed.length > 0);
     await loadState({ button: null });
   };
 
@@ -1335,7 +1344,7 @@ async function disableGroup(group, scope = 'project', button = null) {
 
 // 批量清空会一次性删掉多个软链接，且没有撤销入口，因此先复述后果再执行。
 function confirmBulkClear(question, count) {
-  return window.confirm(`${question}\n\n将移除 ${count} 个软链接。skill 原件不受影响，之后可以重新启用。`);
+  return window.confirm(t('bulk.confirmClear', { question, n: count }));
 }
 
 async function saveMetadata(skill, form) {
@@ -1349,28 +1358,28 @@ async function saveMetadata(skill, form) {
     }
   });
   state.editingSkillId = '';
-  setMessage(`已保存备注：${skill.name}`);
+  setMessage(t('metadata.saved', { name: skill.name }));
   await loadState({ button: null });
   return result;
 }
 
 function enableMessage(skillName, result, scope = 'project') {
   if (result.claudeSync?.ok === false) {
-    return `已启用 ${skillName}；Claude Code 自动同步失败：${result.claudeSync.error}。可点 Claude Code 栏的 + 手动同步。`;
+    return t('enable.claudeSyncFailed', { name: skillName, error: result.claudeSync.error });
   }
 
   return result.claudeSync
-    ? `已启用 ${skillName}，并同步 Claude Code`
-    : `${scope === 'global' ? '已全局启用' : scope === 'hermes' ? '已启用到 Hermes' : '已启用'} ${skillName}`;
+    ? t('enable.withClaude', { name: skillName })
+    : t(`enable.${['global', 'hermes'].includes(scope) ? scope : 'project'}`, { name: skillName });
 }
 
 function scopeLabel(scope) {
-  return { project: '当前项目', global: '全局', hermes: 'Hermes' }[scope] || scope;
+  return ['project', 'global', 'hermes'].includes(scope) ? t(`scope.label.${scope}`) : scope;
 }
 
 async function disable(alias, scope = 'project') {
   if (isPreviewSession && scope === 'project') {
-    setMessage('预览模式只读：先在下方读取你自己的项目再操作', true);
+    setMessage(t('preview.readOnly'), true);
     return;
   }
   await api('/api/disable', {
@@ -1381,7 +1390,7 @@ async function disable(alias, scope = 'project') {
       alias
     }
   });
-  setMessage(`已从${scopeLabel(scope)} ${scope === 'hermes' ? '~/.hermes/skills' : '.agents/skills'} 移除 ${alias}`);
+  setMessage(t('disable.removed', { scope: scopeLabel(scope), directory: scope === 'hermes' ? '~/.hermes/skills' : '.agents/skills', alias }));
   await loadState({ button: null });
 }
 
@@ -1391,17 +1400,17 @@ async function disableAgents(scope = 'project') {
   const enabledItems = scope === 'global' ? state.global : scope === 'hermes' ? state.hermes : state.enabled;
   const aliases = enabledItems.filter((skill) => skill.canDisable ?? skill.isSymlink).map((skill) => skill.alias);
   if (aliases.length === 0) {
-    setMessage(`没有可清空的${scopeLabel(scope)} skill`);
+    setMessage(t('bulk.nothingToClear', { scope: scopeLabel(scope) }));
     return;
   }
 
   if (isPreviewSession && scope === 'project') {
-    setMessage('预览模式只读：先在下方读取你自己的项目再操作', true);
+    setMessage(t('preview.readOnly'), true);
     return;
   }
 
   const directory = scope === 'hermes' ? '~/.hermes/skills' : '.agents/skills';
-  if (!confirmBulkClear(`清空 ${directory} 里全部 ${aliases.length} 个 skill？`, aliases.length)) return;
+  if (!confirmBulkClear(t('bulk.confirmClearDirectory', { directory, n: aliases.length }), aliases.length)) return;
 
   const clearButton = scope === 'global' ? elements.disableGlobal : scope === 'hermes' ? elements.disableHermes : elements.disableAgents;
   await withButtonState(clearButton, '…', async () => {
@@ -1417,24 +1426,24 @@ async function disableAgents(scope = 'project') {
       .map((result, index) => result.status === 'rejected' ? aliases[index] : null)
       .filter(Boolean);
     const removed = aliases.length - failed.length;
-    const message = [`已清空 ${removed} 个${scopeLabel(scope)} skill`];
-    if (failed.length) message.push(`以下 ${failed.length} 个未能清空，可单独重试：${failed.join('、')}`);
-    setMessage(message.join('，'), failed.length > 0);
+    const message = [t('bulk.clearedCount', { n: removed, scope: scopeLabel(scope) })];
+    if (failed.length) message.push(t('bulk.clearFailedList', { n: failed.length, list: joinList(failed) }));
+    setMessage(joinClauses(message), failed.length > 0);
     await loadState({ button: null });
   }, () => (scope === 'global' ? state.global : scope === 'hermes' ? state.hermes : state.enabled).filter((skill) => skill.canDisable ?? skill.isSymlink).length === 0);
 }
 
 async function syncClaude() {
   if (isPreviewSession) {
-    setMessage('预览模式只读：先在下方读取你自己的项目再操作', true);
+    setMessage(t('preview.readOnly'), true);
     return;
   }
-  await withButtonState(elements.syncClaude, '同步中', async () => {
+  await withButtonState(elements.syncClaude, t('claude.syncing'), async () => {
     const result = await api('/api/sync-claude', {
       method: 'POST',
       body: { projectPath: elements.projectPath.value }
     });
-    setMessage(`已同步到 Claude Code：${result.targetPath}`);
+    setMessage(t('claude.synced', { path: result.targetPath }));
     await loadState({ button: null });
     await flashButton(elements.syncClaude, '✓');
   });
@@ -1442,16 +1451,16 @@ async function syncClaude() {
 
 async function unlinkClaude() {
   if (isPreviewSession) {
-    setMessage('预览模式只读：先在下方读取你自己的项目再操作', true);
+    setMessage(t('preview.readOnly'), true);
     return;
   }
   const count = state.claude?.skills?.length || 0;
   if (count === 0) {
-    setMessage('Claude Code 当前未启用 skill 入口');
+    setMessage(t('claude.none'));
     return;
   }
 
-  if (!confirmBulkClear(`清空 Claude Code 里全部 ${count} 个 skill 入口？`, count)) return;
+  if (!confirmBulkClear(t('claude.confirmClear', { n: count }), count)) return;
 
   // 圆形图标按钮宽 36px：多字文案会冲出边界，忙碌与完成态只用字形，
   // 具体结果交给下方的消息区。
@@ -1460,7 +1469,7 @@ async function unlinkClaude() {
       method: 'POST',
       body: { projectPath: elements.projectPath.value }
     });
-    setMessage(result.removed ? `已清空 Claude Code 的 ${count} 个 skill 入口` : 'Claude Code 当前未启用 skill 入口');
+    setMessage(result.removed ? t('claude.cleared', { n: count }) : t('claude.none'));
     await loadState({ button: null });
     await flashButton(elements.unlinkClaude, '✓');
   }, () => !state.claude || !state.claude.exists || state.claude.skills.length === 0);
@@ -1468,28 +1477,45 @@ async function unlinkClaude() {
 
 async function unlinkClaudeSkill(alias) {
   if (isPreviewSession) {
-    setMessage('预览模式只读：先在下方读取你自己的项目再操作', true);
+    setMessage(t('preview.readOnly'), true);
     return;
   }
   await api('/api/unlink-claude-skill', {
     method: 'POST',
     body: { projectPath: elements.projectPath.value, alias }
   });
-  setMessage(`已从 Claude Code 移除 ${alias}`);
+  setMessage(t('claude.removed', { alias }));
   await loadState({ button: null });
+}
+
+// 语言切换整页重载：项目路径、视图与热门筛选都在 URL 里，Hermes 开关和历史在 localStorage 里。
+function initializeLocaleSwitch() {
+  const active = getLocale();
+  for (const button of document.querySelectorAll('.locale-option')) {
+    button.setAttribute('aria-pressed', String(button.dataset.locale === active));
+    button.addEventListener('click', () => setLocale(button.dataset.locale));
+  }
+}
+
+function joinList(items) {
+  return items.join(t('common.listSeparator'));
+}
+
+function joinClauses(parts) {
+  return parts.join(t('common.clauseSeparator'));
 }
 
 async function api(url, options = {}) {
   const response = await fetch(url, {
     method: options.method || 'GET',
-    headers: options.body ? { 'Content-Type': 'application/json' } : undefined,
+    headers: localeHeaders(options.body ? { 'Content-Type': 'application/json' } : {}),
     body: options.body ? JSON.stringify(options.body) : undefined
   });
   const payload = await response.json();
 
   if (!response.ok) {
-    setMessage(payload.error || '请求失败。请确认 skillcaddy 服务仍在运行，然后重试。', true);
-    throw new Error(payload.error || '请求失败');
+    setMessage(payload.error || t('common.requestFailedHint'), true);
+    throw new Error(payload.error || t('common.requestFailed'));
   }
 
   return payload;

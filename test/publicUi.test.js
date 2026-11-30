@@ -13,6 +13,8 @@ const hotStyleSource = await readFile(new URL('../public/hot.css', import.meta.u
 const motionSource = await readFile(new URL('../public/motion.css', import.meta.url), 'utf8');
 const serverSource = await readFile(new URL('../server.js', import.meta.url), 'utf8');
 const storeSource = await readFile(new URL('../lib/skillStore.js', import.meta.url), 'utf8');
+const { default: zhLocale } = await import('../public/locales/zh.js');
+const { default: enLocale } = await import('../public/locales/en.js');
 
 test('global collection enable button keeps its success state after completion', () => {
   assert.match(
@@ -28,7 +30,7 @@ test('global collection enable button keeps its success state after completion',
 test('library actions keep project controls left of global controls', () => {
   assert.match(
     appSource,
-    /class="scope-action-group project-scope-actions"[\s\S]*?class="scope-label">项目<\/span>[\s\S]*?group-enable-all[\s\S]*?group-disable-all[\s\S]*?class="scope-divider"[\s\S]*?class="scope-action-group global-scope-actions"[\s\S]*?class="scope-label">全局<\/span>[\s\S]*?group-enable-global[\s\S]*?>\+<\/button>[\s\S]*?group-disable-global[\s\S]*?>×<\/button>/
+    /class="scope-action-group project-scope-actions"[\s\S]*?class=\"scope-label\">\$\{t\('scope\.project'\)\}<\/span>[\s\S]*?group-enable-all[\s\S]*?group-disable-all[\s\S]*?class="scope-divider"[\s\S]*?class="scope-action-group global-scope-actions"[\s\S]*?class=\"scope-label\">\$\{t\('scope\.global'\)\}<\/span>[\s\S]*?group-enable-global[\s\S]*?>\+<\/button>[\s\S]*?group-disable-global[\s\S]*?>×<\/button>/
   );
   // 全局按钮不再使用「G+」「G×」自造记号：作用域由 scope-label 图例表达。
   assert.doesNotMatch(appSource, />G\+<\/button>/);
@@ -42,7 +44,8 @@ test('Hermes scope is exposed separately from project and global actions', () =>
   assert.match(indexSource, /id="hermesList"/);
   assert.match(appSource, /scope: 'hermes'/);
   assert.match(appSource, /group-enable-hermes/);
-  assert.match(appSource, /启用 Hermes/);
+  assert.match(appSource, /t\(isHermesEnabled \? 'skill\.hermesEnabled' : 'skill\.enableHermes'\)/);
+  assert.equal(zhLocale['skill.enableHermes'], '启用 Hermes');
 });
 
 test('collapsed skill groups defer card DOM until expansion', () => {
@@ -57,7 +60,7 @@ test('collapsed skill groups defer card DOM until expansion', () => {
 test('top bar uses a header while tag filters retain the navigation landmark', () => {
   assert.match(indexSource, /<header class="topbar">[\s\S]*?<\/header>/);
   assert.doesNotMatch(indexSource, /<nav class="topbar"/);
-  assert.match(indexSource, /<nav id="tagTabs"[^>]*aria-label="Skill 标签过滤"/);
+  assert.match(indexSource, /<nav id="tagTabs"[^>]*aria-label="Skill 标签过滤" data-i18n-aria-label="library\.tagFilter"/);
 });
 
 test('top bar exposes the repository beside the version badge', () => {
@@ -96,7 +99,7 @@ test('enabled panel presents four distinct agent channel slots', () => {
   // 每个通道有专属标识和常驻用途说明，批量动作落在卡片底部。
   assert.match(indexSource, /class="scope-icon"[^>]*>⚙<\/span>[\s\S]*?<h3>Agents<\/h3>/);
   assert.match(indexSource, /class="scope-icon"[^>]*>⌬<\/span>[\s\S]*?<h3>Claude Code<\/h3>/);
-  assert.match(indexSource, /class="scope-icon"[^>]*>⌂<\/span>[\s\S]*?<h3>全局<\/h3>/);
+  assert.match(indexSource, /class="scope-icon"[^>]*>⌂<\/span>[\s\S]*?<h3 data-i18n=\"scope\.global\">全局<\/h3>/);
   assert.match(indexSource, /class="scope-icon"[^>]*>⏣<\/span>[\s\S]*?<h3>Hermes<\/h3>/);
   assert.match(indexSource, /class="scope-card-footer"[\s\S]*?id="disableAgents"/);
   assert.match(indexSource, /id="claudeSkillList"[\s\S]*?class="scope-card-footer"[\s\S]*?id="syncClaude"[\s\S]*?id="unlinkClaude"/);
@@ -116,11 +119,13 @@ test('enabled panel provides one shared search for every channel', () => {
   assert.match(appSource, /applyHermesToggle\(next\);\s*renderEnabled\(\)/);
   assert.match(appSource, /renderAgentsSkills\(\{ enabled: state\.enabled[\s\S]*?query \}\)/);
   assert.match(appSource, /renderClaudeStatus\(\{ claude: state\.claude[\s\S]*?query \}\)/);
-  assert.match(appSource, /命中 \$\{matched\} \/ \$\{total\} 个已启用条目/);
+  assert.match(appSource, /t\('enabled\.searchSummary', \{ matched, total \}\)/);
+  assert.equal(zhLocale['enabled.searchSummary'], '命中 {matched} / {total} 个已启用条目');
   assert.match(agentsUiSource, /const filtered = enabled\.filter\(\(skill\) => matchesEnabledQuery\(skill, skills, normalizedQuery\)\)/);
-  assert.match(agentsUiSource, /没有匹配的 skill/);
+  assert.match(agentsUiSource, /emptyState\(t\('common\.noMatch'\)/);
   assert.match(claudeUiSource, /const filtered = claude\.skills\.filter\(\(skill\) => matchesEnabledQuery\(skill, skills, normalizedQuery\)\)/);
-  assert.match(claudeUiSource, /没有匹配的 skill/);
+  assert.match(claudeUiSource, /emptyState\(t\('common\.noMatch'\)/);
+  assert.equal(zhLocale['common.noMatch'], '没有匹配的 skill');
   assert.match(enabledSource, /\.enabled-toolbar\s*\{[\s\S]*?\.enabled-search input/);
 });
 
@@ -172,9 +177,9 @@ test('Agents bulk-clear passes an explicit project scope', () => {
 });
 
 test('top bar adds exactly one new tab and keeps 已安装 as the default view', () => {
-  assert.match(indexSource, /<nav class="topbar-tabs" aria-label="主导航">/);
-  assert.match(indexSource, /data-view="installed"[^>]*aria-current="page">管理<\/button>/);
-  assert.match(indexSource, /data-view="hot"[^>]*>发现<\/button>/);
+  assert.match(indexSource, /<nav class="topbar-tabs" aria-label="主导航" data-i18n-aria-label="nav\.main">/);
+  assert.match(indexSource, /data-view="installed"[^>]*aria-current="page" data-i18n="nav\.installed">管理<\/button>/);
+  assert.match(indexSource, /data-view="hot"[^>]*data-i18n="nav\.hot">发现<\/button>/);
   assert.equal(indexSource.match(/data-view="/g).length, 2);
   // 热门容器与样式表随页面一起加载。
   assert.match(indexSource, /<link rel="stylesheet" href="\/hot\.css">/);
@@ -206,10 +211,14 @@ test('hot cards are links, not quick-add buttons', () => {
 });
 
 test('hot detail discloses source-granular acquisition and never fakes a metric', () => {
-  assert.match(hotUiSource, /添加会加入整个来源/);
-  assert.match(hotUiSource, /暂不支持一键添加/);
-  assert.match(hotUiSource, /安装后可查看完整 SKILL\.md/);
-  assert.match(hotUiSource, /内容来自来源，Skillcaddy 不执行它/);
+  assert.match(hotUiSource, /t\('hot\.addDisclosureCount', \{ count \}\)/);
+  assert.match(hotUiSource, /t\('hot\.addUnsupported'\)/);
+  assert.match(hotUiSource, /t\('hot\.skillMdPlaceholder'\)/);
+  assert.match(hotUiSource, /t\('hot\.skillMdNote'\)/);
+  assert.match(zhLocale['hot.addDisclosure'], /添加会加入整个来源/);
+  assert.equal(zhLocale['hot.addUnsupported'], '暂不支持一键添加');
+  assert.match(zhLocale['hot.skillMdPlaceholder'], /安装后可查看完整 SKILL\.md/);
+  assert.equal(zhLocale['hot.skillMdNote'], '内容来自来源，Skillcaddy 不执行它。');
   // 缺 stars 时整行隐藏，不补 0。
   assert.match(hotUiSource, /if \(value === null \|\| value === undefined \|\| value === ''\) continue/);
 });
@@ -257,8 +266,9 @@ test('large sources cap the skill list and offer an in-place filter', () => {
   assert.match(hotUiSource, /const SKILL_LIST_SCROLL_THRESHOLD = 8;/);
   assert.match(hotUiSource, /const SKILL_FILTER_THRESHOLD = 12;/);
   assert.match(hotUiSource, /is-scrollable/);
-  assert.match(hotUiSource, /在 \$\{skills\.length\} 个 skill 里筛选…/);
-  assert.match(hotUiSource, /没有匹配的 skill/);
+  assert.match(hotUiSource, /t\('hot\.skillFilterPlaceholder', \{ count: skills\.length \}\)/);
+  assert.match(hotUiSource, /t\('hot\.noMatchingSkill'\)/);
+  assert.equal(zhLocale['hot.skillFilterPlaceholder'], '在 {count} 个 skill 里筛选…');
   // 首屏渲染后要把「当前」行滚进列表视口，否则 43 个 skill 里找不到自己在看哪个。
   assert.match(hotUiSource, /syncSkillListScroll\(\)/);
   assert.match(hotStyleSource, /\.detail-skills\.is-scrollable\s*\{[\s\S]*?max-height: 340px;[\s\S]*?overflow-y: auto;/);
@@ -335,7 +345,7 @@ test('category chips update in place so focus and animation survive a keystroke'
 });
 
 test('screen readers are told the result set, not the polling clock', () => {
-  assert.match(indexSource, /<p id="hotSummary" class="hot-summary">/);
+  assert.match(indexSource, /<p id="hotSummary" class="hot-summary" data-i18n="hot\.loading">/);
   assert.doesNotMatch(indexSource, /id="hotSummary"[^>]*aria-live/);
   assert.match(indexSource, /<p id="hotStatus" class="visually-hidden" role="status" aria-live="polite">/);
   // 签名不含时间戳，轮询不会重复播报。
@@ -355,7 +365,7 @@ test('hot page matches the project touch-target and surface conventions', () => 
   // 分类 chip 与卡片同一层表面色，不再与页面同色。
   assert.match(hotStyleSource, /\.hot-chip \{[\s\S]*?background: var\(--hot-surface\)/);
   // 列表页补了 h2 承接卡片 h3。
-  assert.match(indexSource, /<h2 id="hotRankingTitle" class="visually-hidden">发现<\/h2>/);
+  assert.match(indexSource, /<h2 id="hotRankingTitle" class="visually-hidden" data-i18n="nav\.hot">发现<\/h2>/);
   assert.doesNotMatch(indexSource, /id="hotGrid"[^>]*aria-label/);
 });
 
@@ -401,4 +411,32 @@ test('the window selector centres its label instead of relying on native select 
   assert.match(hotStyleSource, /\/\* 原生 select 的文字位置由浏览器各画一套/);
   assert.match(hotStyleSource, /padding: 0 30px;/);
   assert.match(hotStyleSource, /\.hot-select::after \{[\s\S]*?clip-path: polygon\(0 0, 100% 0, 50% 100%\);/);
+});
+
+test('web locales cover the same keys and placeholders in Chinese and English', () => {
+  const placeholders = (value) => [...value.matchAll(/\{(\w+)\}/g)].map((match) => match[1]).sort().join(',');
+  assert.deepEqual(Object.keys(enLocale).sort(), Object.keys(zhLocale).sort());
+  for (const [key, value] of Object.entries(zhLocale)) {
+    assert.equal(placeholders(enLocale[key]), placeholders(value), `placeholder mismatch for ${key}`);
+  }
+});
+
+test('every data-i18n key in index.html exists in the locales', () => {
+  const keys = [...indexSource.matchAll(/data-i18n(?:-[a-z-]+)?="([^"]+)"/g)].map((match) => match[1]);
+  assert.ok(keys.length > 40);
+  for (const key of keys) assert.ok(Object.hasOwn(zhLocale, key), `missing locale key ${key}`);
+});
+
+test('every t() key used by the web modules exists in the locales', () => {
+  const sources = [appSource, agentsUiSource, claudeUiSource, hotUiSource];
+  const keys = sources.flatMap((source) => [...source.matchAll(/\bt\('([\w.]+)'/g)].map((match) => match[1]));
+  for (const key of keys) assert.ok(Object.hasOwn(zhLocale, key), `missing locale key ${key}`);
+});
+
+test('the top bar offers a Chinese/English switch and API calls carry the UI locale', () => {
+  assert.match(indexSource, /class="locale-switch" role="group"[\s\S]*?data-locale="zh"[\s\S]*?data-locale="en"/);
+  assert.match(appSource, /button\.setAttribute\('aria-pressed', String\(button\.dataset\.locale === active\)\)/);
+  assert.match(appSource, /headers: localeHeaders\(/);
+  assert.match(hotUiSource, /localeHeaders\(/);
+  assert.doesNotMatch(hotUiSource, /toLocaleTimeString\('zh-CN'/);
 });
