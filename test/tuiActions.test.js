@@ -122,6 +122,22 @@ test('TUI actions can explicitly enable, list, and disable a Hermes skill', asyn
   assert.equal(disabled.removed, true);
 });
 
+test('TUI actions can explicitly enable, list, and disable a CodeBuddy skill', async () => {
+  const root = await makeTempDir('tui-codebuddy-root-');
+  const project = await makeTempDir('tui-codebuddy-project-');
+  await createSkill(root, 'github/toolbox/skills', 'shared', 'Shared CodeBuddy skill');
+
+  let state = await loadTuiState(root, project, await isolatedScopeDirs());
+  const enabled = await enableSkillChoice(root, state, 'github/toolbox/skills/shared', { scope: 'codebuddy' });
+  assert.equal(enabled.scope, 'codebuddy');
+  assert.equal(enabled.linkPath, path.join(project, '.codebuddy', 'skills', 'shared'));
+
+  state = await loadTuiState(root, project, await isolatedScopeDirs());
+  assert.deepEqual(listEnabledAliases(state, 'codebuddy').map((item) => item.alias), ['shared']);
+  const disabled = await disableAlias(state, 'shared', { scope: 'codebuddy', rootDir: root });
+  assert.equal(disabled.removed, true);
+});
+
 test('saves metadata through sidecar storage', async () => {
   const root = await makeTempDir('tui-root-');
   const project = await makeTempDir('tui-project-');

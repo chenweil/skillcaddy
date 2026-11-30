@@ -5,7 +5,7 @@ description: Manage Skillcaddy source acquisition, source updates, migrations, p
 
 # Skillcaddy Manager
 
-Treat Skillcaddy as a central skill library with explicit project/global/Hermes symlink activation. Keep one execution loop across every branch: **state -> route -> preflight -> act -> verify**.
+Treat Skillcaddy as a central skill library with explicit project/global/Hermes/CodeBuddy symlink activation. Keep one execution loop across every branch: **state -> route -> preflight -> act -> verify**.
 
 ## Core Loop
 
@@ -35,12 +35,13 @@ Treat Skillcaddy as a central skill library with explicit project/global/Hermes 
 | Global Agents | `~/.agents/skills/` | Shared user-level links managed by Skillcaddy |
 | Global Claude | `~/.claude/skills/` | Read-only external Agent directory; Skillcaddy does not write it |
 | Hermes | `~/.hermes/skills/` | Explicit independent scope for eligible `official`/`github`/`personal` sources |
+| CodeBuddy | `<project>/.codebuddy/skills/` | Explicit project-bound scope for eligible `official`/`github`/`personal` sources |
 | Collection setup | `collection-metadata/<source>/<collection>.json` | Tracked, read-only setup contract and readiness checks |
 
 Preserve these invariants:
 
-- Enable and disable operations are explicit about `project` or `global` scope; source skill directories remain intact.
-- Project enablement writes `<project>/.agents/skills/` and best-effort syncs project Claude links. Global enablement writes only `~/.agents/skills/` and does not require a project.
+- Enable and disable operations are explicit about `project`, `global`, `hermes`, or `codebuddy` scope; source skill directories remain intact.
+- Project enablement writes `<project>/.agents/skills/` and best-effort syncs project Claude links. Global enablement writes only `~/.agents/skills/` and does not require a project. CodeBuddy enablement writes only `<project>/.codebuddy/skills/` and requires a project path, mirroring the project scope.
 - Project and global aliases may coexist; project state is the higher-priority context when an Agent applies its normal precedence rules.
 - Never take over an occupied ordinary entry, foreign symlink, or broken link. Same-target enablement is an unchanged result.
 - Global disable may remove only a symlink whose target is provably inside the current Skillcaddy root's allowed source folders; foreign links and ordinary entries are read-only.
@@ -56,7 +57,7 @@ Preserve these invariants:
 - The fixed default Web manager URL is `http://127.0.0.1:4173`.
 - The clone-backed `skillcaddy` entry keeps no-argument TUI compatibility and also supports `start`, `stop`, `restart`, `-u` for registered Git source updates, and read-only `-a` analysis.
 - Global bootstrap is explicit: run `npm run install:cli` and `npm run check:cli` from the clone; the installed command provides both CLI and TUI, while `install:tui` remains a compatibility alias.
-- Source update and repair CLIs require an explicit `--project`; global links are always scanned in addition to that project context.
+- Source update and repair CLIs require an explicit `--project`; global links are always scanned in addition to that project context, and the project's `.codebuddy/skills/` links are checked alongside them.
 - If a registered Git checkout was manually advanced with `git pull`, use `npm run source -- repair <source-id> --project <project-dir>` to explicitly adopt the clean fast-forward state into the sidecar registry; never edit the registry directly.
 
 ## Mutation Gate

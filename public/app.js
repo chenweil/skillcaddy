@@ -12,6 +12,28 @@ const MAX_PROJECT_HISTORY = 8;
 const HERMES_TOGGLE_KEY = 'skillcaddy.showHermes';
 // 默认不展示 Hermes：项目与 Claude Code 是主要工作面，Hermes 段按需打开。
 const HERMES_TOGGLE_DEFAULT = false;
+const CODEBUDDY_TOGGLE_KEY = 'skillcaddy.showCodebuddy';
+// CodeBuddy 同样是按需打开的通道：默认收起，不打扰项目与 Claude Code 主工作面。
+const CODEBUDDY_TOGGLE_DEFAULT = false;
+// 需要 projectPath 的作用域：项目级 Agents 与项目级 CodeBuddy 都写进项目目录。
+const PROJECT_SCOPES = ['project', 'codebuddy'];
+
+function needsProjectPath(scope) {
+  return PROJECT_SCOPES.includes(scope);
+}
+
+function enabledItemsForScope(scope) {
+  if (scope === 'global') return state.global;
+  if (scope === 'hermes') return state.hermes;
+  if (scope === 'codebuddy') return state.codebuddy;
+  return state.enabled;
+}
+
+function scopeDirectory(scope) {
+  if (scope === 'hermes') return '~/.hermes/skills';
+  if (scope === 'codebuddy') return '.codebuddy/skills';
+  return '.agents/skills';
+}
 
 const state = {
   rootDir: '',
@@ -21,6 +43,7 @@ const state = {
   enabled: [],
   global: [],
   hermes: [],
+  codebuddy: [],
   setups: [],
   sources: [],
   advice: [],
@@ -45,11 +68,14 @@ const elements = {
   disableAgents: document.querySelector('#disableAgents'),
   disableGlobal: document.querySelector('#disableGlobal'),
   disableHermes: document.querySelector('#disableHermes'),
+  disableCodebuddy: document.querySelector('#disableCodebuddy'),
   unlinkClaude: document.querySelector('#unlinkClaude'),
   syncClaude: document.querySelector('#syncClaude'),
   claudeSkillList: document.querySelector('#claudeSkillList'),
   hermesToggle: document.querySelector('#hermesToggle'),
   hermesSection: document.querySelector('[data-hermes-section]'),
+  codebuddyToggle: document.querySelector('#codebuddyToggle'),
+  codebuddySection: document.querySelector('[data-codebuddy-section]'),
   totalSkills: document.querySelector('#totalSkills'),
   sourceFilter: document.querySelector('#sourceFilter'),
   skillSearch: document.querySelector('#skillSearch'),
@@ -58,12 +84,15 @@ const elements = {
   enabledList: document.querySelector('#enabledList'),
   globalList: document.querySelector('#globalList'),
   hermesList: document.querySelector('#hermesList'),
+  codebuddyList: document.querySelector('#codebuddyList'),
   agentsCount: document.querySelector('#agentsCount'),
   agentsResultCount: document.querySelector('#agentsResultCount'),
   globalCount: document.querySelector('#globalCount'),
   globalResultCount: document.querySelector('#globalResultCount'),
   hermesCount: document.querySelector('#hermesCount'),
   hermesResultCount: document.querySelector('#hermesResultCount'),
+  codebuddyCount: document.querySelector('#codebuddyCount'),
+  codebuddyResultCount: document.querySelector('#codebuddyResultCount'),
   claudeCount: document.querySelector('#claudeCount'),
   claudeResultCount: document.querySelector('#claudeResultCount'),
   skillList: document.querySelector('#skillList'),
@@ -127,6 +156,7 @@ elements.syncClaude.addEventListener('click', syncClaude);
 elements.disableAgents.addEventListener('click', () => disableAgents('project'));
 elements.disableGlobal.addEventListener('click', () => disableAgents('global'));
 elements.disableHermes.addEventListener('click', () => disableAgents('hermes'));
+elements.disableCodebuddy.addEventListener('click', () => disableAgents('codebuddy'));
 
 // Hermes 开关：默认关，状态落到 localStorage；body.hermes-hidden 控制三处 UI 同步消失。
 applyHermesToggle(readHermesToggle());
@@ -134,6 +164,16 @@ elements.hermesToggle.addEventListener('change', (event) => {
   const next = event.target.checked;
   localStorage.setItem(HERMES_TOGGLE_KEY, JSON.stringify(next));
   applyHermesToggle(next);
+  renderEnabled();
+});
+
+// CodeBuddy 开关与 Hermes 同构：默认关，状态落到 localStorage，
+// body.codebuddy-hidden 控制三处 UI 同步消失。
+applyCodebuddyToggle(readCodebuddyToggle());
+elements.codebuddyToggle.addEventListener('change', (event) => {
+  const next = event.target.checked;
+  localStorage.setItem(CODEBUDDY_TOGGLE_KEY, JSON.stringify(next));
+  applyCodebuddyToggle(next);
   renderEnabled();
 });
 
@@ -357,6 +397,7 @@ function renderAll() {
   elements.agentsCount.textContent = state.enabled.length;
   elements.globalCount.textContent = state.global.length;
   elements.hermesCount.textContent = state.hermes.length;
+  elements.codebuddyCount.textContent = state.codebuddy.length;
   elements.claudeCount.textContent = state.claude?.skills?.length || 0;
   elements.heroTotalSkills.textContent = state.stats.total;
   elements.heroAgentsCount.textContent = state.enabled.length;
@@ -386,6 +427,10 @@ function renderEnabledPanel() {
   if (isHermesEnabled()) {
     matchedCounts.push(renderAgentsSkills({ enabled: state.hermes, skills: state.skills, elements, onDisable: (alias) => disable(alias, 'hermes'), scope: 'hermes', query }));
   }
+  // CodeBuddy 同样是按需通道：关闭时不渲染列表，DOM 保持静止。
+  if (isCodebuddyEnabled()) {
+    matchedCounts.push(renderAgentsSkills({ enabled: state.codebuddy, skills: state.skills, elements, onDisable: (alias) => disable(alias, 'codebuddy'), scope: 'codebuddy', query }));
+  }
   updateEnabledSearchSummary(query, matchedCounts);
 }
 
@@ -398,7 +443,8 @@ function updateEnabledSearchSummary(query, matchedCounts) {
   const total = state.enabled.length
     + (state.claude?.skills?.length || 0)
     + state.global.length
-    + (isHermesEnabled() ? state.hermes.length : 0);
+    + (isHermesEnabled() ? state.hermes.length : 0)
+    + (isCodebuddyEnabled() ? state.codebuddy.length : 0);
   const matched = matchedCounts.reduce((sum, count) => sum + count, 0);
   elements.enabledSearchSummary.textContent = t('enabled.searchSummary', { matched, total });
 }
@@ -515,6 +561,20 @@ function isHermesEnabled() {
   return document.body.classList.contains('hermes-hidden') === false;
 }
 
+function readCodebuddyToggle() {
+  try {
+    const raw = localStorage.getItem(CODEBUDDY_TOGGLE_KEY);
+    if (raw === null) return CODEBUDDY_TOGGLE_DEFAULT;
+    return JSON.parse(raw) === true;
+  } catch {
+    return CODEBUDDY_TOGGLE_DEFAULT;
+  }
+}
+
+function isCodebuddyEnabled() {
+  return document.body.classList.contains('codebuddy-hidden') === false;
+}
+
 function applyHermesToggle(enabled) {
   elements.hermesToggle.checked = enabled;
   // 单一 class 触发三处折叠：已启用面板的 Hermes 段、库分组里的 Hermes 操作、单条 skill 卡片里的 Hermes 按钮。
@@ -527,6 +587,20 @@ function applyHermesToggle(enabled) {
     elements.hermesCount.textContent = state.hermes?.length || 0;
   } else {
     elements.hermesCount.textContent = 0;
+  }
+}
+
+function applyCodebuddyToggle(enabled) {
+  elements.codebuddyToggle.checked = enabled;
+  // 与 Hermes 同构：一个 class 折叠已启用面板的 CodeBuddy 段、库分组里的 CodeBuddy 操作、单条卡片上的 CodeBuddy 按钮。
+  document.body.classList.toggle('codebuddy-hidden', !enabled);
+  elements.codebuddyList.hidden = !enabled;
+  elements.disableCodebuddy.hidden = !enabled;
+  if (elements.codebuddySection) elements.codebuddySection.hidden = !enabled;
+  if (enabled) {
+    elements.codebuddyCount.textContent = state.codebuddy?.length || 0;
+  } else {
+    elements.codebuddyCount.textContent = 0;
   }
 }
 
@@ -648,9 +722,11 @@ function renderSkillList() {
   const enabledByTarget = new Map(state.enabled.filter((item) => item.isSymlink && item.targetPath).map((item) => [item.targetPath, item]));
   const globalByTarget = new Map(state.global.filter((item) => item.isSymlink && item.targetPath).map((item) => [item.targetPath, item]));
   const hermesByTarget = new Map(state.hermes.filter((item) => item.isSymlink && item.targetPath).map((item) => [item.targetPath, item]));
+  const codebuddyByTarget = new Map(state.codebuddy.filter((item) => item.isSymlink && item.targetPath).map((item) => [item.targetPath, item]));
   const enabledTargets = new Set(enabledByTarget.keys());
   const globalTargets = new Set(globalByTarget.keys());
   const hermesTargets = new Set(hermesByTarget.keys());
+  const codebuddyTargets = new Set(codebuddyByTarget.keys());
   const sourceSkills = filter ? state.skills.filter((skill) => skill.source === filter) : state.skills;
   const searchedSkills = state.searchQuery ? sourceSkills.filter((skill) => matchesSearchQuery(skill, state.searchQuery)) : sourceSkills;
   const skills = state.activeTag ? searchedSkills.filter((skill) => (skill.tags || []).includes(state.activeTag)) : searchedSkills;
@@ -693,6 +769,12 @@ function renderSkillList() {
               <button class="icon-button group-enable-hermes" type="button" title="${t('group.enableHermes')}">+</button>
               <button class="icon-button group-disable-hermes danger" type="button" title="${t('group.disableHermes')}" aria-label="${t('group.disableHermes')}">×</button>
             </div>
+            <span class="scope-divider" aria-hidden="true"></span>
+            <div class="scope-action-group codebuddy-scope-actions">
+              <span class="scope-label">CodeBuddy</span>
+              <button class="icon-button group-enable-codebuddy" type="button" title="${t('group.enableCodebuddy')}">+</button>
+              <button class="icon-button group-disable-codebuddy danger" type="button" title="${t('group.disableCodebuddy')}" aria-label="${t('group.disableCodebuddy')}">×</button>
+            </div>
           </div>
           <p></p>
         </div>
@@ -721,6 +803,10 @@ function renderSkillList() {
     const hermesPendingSkills = group.skills.filter((skill) => canBulkEnableSkill(skill, hermesTargets, 'hermes'));
     const hermesEnabledSkills = group.skills.filter((skill) => hermesByTarget.has(skill.path));
     const removableHermesSkills = group.skills.filter((skill) => (hermesByTarget.get(skill.path)?.canDisable ?? false));
+    const codebuddyEnableButton = groupElement.querySelector('.group-enable-codebuddy');
+    const codebuddyPendingSkills = group.skills.filter((skill) => canBulkEnableSkill(skill, codebuddyTargets, 'codebuddy'));
+    const codebuddyEnabledSkills = group.skills.filter((skill) => codebuddyByTarget.has(skill.path));
+    const removableCodebuddySkills = group.skills.filter((skill) => (codebuddyByTarget.get(skill.path)?.canDisable ?? false));
     const enabledSkills = group.skills.filter((skill) => enabledByTarget.has(skill.path));
     const pendingSetupSkill = setup?.status !== 'ready' && setup?.status !== 'invalid' && !setup?.setupSkillEnabled;
     enableAllButton.disabled = pendingSkills.length === 0 && !pendingSetupSkill;
@@ -767,10 +853,24 @@ function renderSkillList() {
     hermesDisableButton.disabled = removableHermesSkills.length === 0;
     hermesDisableButton.dataset.focusKey = `group-disable-hermes:${group.key}`;
     hermesDisableButton.addEventListener('click', () => disableGroup(group, 'hermes', hermesDisableButton));
+    codebuddyEnableButton.disabled = codebuddyPendingSkills.length === 0;
+    codebuddyEnableButton.dataset.focusKey = `group-enable-codebuddy:${group.key}`;
+    codebuddyEnableButton.textContent = codebuddyEnabledSkills.length > 0 ? `${codebuddyEnabledSkills.length}/${group.skills.length}` : '+';
+    const codebuddyEnableLabel = codebuddyEnabledSkills.length > 0
+      ? t('group.enableCodebuddyPartial', { enabled: codebuddyEnabledSkills.length, total: group.skills.length })
+      : t('group.enableCodebuddyAll');
+    codebuddyEnableButton.title = codebuddyEnableLabel;
+    codebuddyEnableButton.setAttribute('aria-label', codebuddyEnableLabel);
+    if (codebuddyEnabledSkills.length === group.skills.length) codebuddyEnableButton.classList.add('is-complete');
+    codebuddyEnableButton.addEventListener('click', () => enableGroup(group, 'codebuddy', codebuddyEnableButton));
+    const codebuddyDisableButton = groupElement.querySelector('.group-disable-codebuddy');
+    codebuddyDisableButton.disabled = removableCodebuddySkills.length === 0;
+    codebuddyDisableButton.dataset.focusKey = `group-disable-codebuddy:${group.key}`;
+    codebuddyDisableButton.addEventListener('click', () => disableGroup(group, 'codebuddy', codebuddyDisableButton));
 
     if (!isCollapsed) {
       const items = groupElement.querySelector('.group-items');
-    group.skills.forEach((skill) => items.append(renderSkill(skill, enabledTargets, globalTargets, hermesTargets)));
+    group.skills.forEach((skill) => items.append(renderSkill(skill, enabledTargets, globalTargets, hermesTargets, codebuddyTargets)));
     }
     elements.skillList.append(groupElement);
   });
@@ -857,10 +957,11 @@ function collapseNewGroup(key) {
   state.knownGroups.add(key); state.collapsedGroups.add(key);
 }
 
-function renderSkill(skill, enabledTargets, globalTargets = new Set(), hermesTargets = new Set()) {
+function renderSkill(skill, enabledTargets, globalTargets = new Set(), hermesTargets = new Set(), codebuddyTargets = new Set()) {
     const isEnabled = enabledTargets.has(skill.path);
     const isGloballyEnabled = globalTargets.has(skill.path);
     const isHermesEnabled = hermesTargets.has(skill.path);
+    const isCodebuddyEnabled = codebuddyTargets.has(skill.path);
     const item = document.createElement('article');
     item.className = 'skill';
     item.dataset.focusScope = '';
@@ -902,6 +1003,8 @@ function renderSkill(skill, enabledTargets, globalTargets = new Set(), hermesTar
     globalActions.className = 'scope-action-group global-scope-actions';
     const hermesActions = document.createElement('div');
     hermesActions.className = 'scope-action-group hermes-scope-actions';
+    const codebuddyActions = document.createElement('div');
+    codebuddyActions.className = 'scope-action-group codebuddy-scope-actions';
     const scopeDivider = document.createElement('span');
     scopeDivider.className = 'scope-divider';
     scopeDivider.setAttribute('aria-hidden', 'true');
@@ -981,7 +1084,29 @@ function renderSkill(skill, enabledTargets, globalTargets = new Set(), hermesTar
       enable(skill, 'hermes');
     });
     hermesActions.append(hermesButton);
-    actions.append(projectActions, scopeDivider, globalActions, hermesDivider, hermesActions);
+    const codebuddyDivider = document.createElement('span');
+    codebuddyDivider.className = 'scope-divider';
+    codebuddyDivider.setAttribute('aria-hidden', 'true');
+    const codebuddyButton = document.createElement('button');
+    codebuddyButton.type = 'button';
+    codebuddyButton.dataset.focusKey = `skill-enable-codebuddy:${skill.id}`;
+    codebuddyButton.textContent = t(isCodebuddyEnabled ? 'skill.codebuddyEnabled' : 'skill.enableCodebuddy');
+    const codebuddyEligible = ['official', 'github', 'personal'].includes(skill.source);
+    const codebuddyReason = t('skill.codebuddyReason');
+    if (isCodebuddyEnabled) {
+      codebuddyButton.classList.add('is-enabled');
+      codebuddyButton.setAttribute('aria-disabled', 'true');
+    } else if (!codebuddyEligible) {
+      codebuddyButton.disabled = true;
+      codebuddyButton.title = codebuddyReason;
+      codebuddyButton.setAttribute('aria-label', t('skill.unavailable', { action: t('skill.enableCodebuddy'), reason: codebuddyReason }));
+    }
+    codebuddyButton.addEventListener('click', () => {
+      if (codebuddyButton.getAttribute('aria-disabled') === 'true') return;
+      enable(skill, 'codebuddy');
+    });
+    codebuddyActions.append(codebuddyButton);
+    actions.append(projectActions, scopeDivider, globalActions, hermesDivider, hermesActions, codebuddyDivider, codebuddyActions);
 
     return item;
 }
@@ -1155,7 +1280,7 @@ async function enable(skill, scope = 'project') {
     method: 'POST',
     body: {
       scope,
-      ...(scope === 'project' ? { projectPath: elements.projectPath.value } : {}),
+      ...(needsProjectPath(scope) ? { projectPath: elements.projectPath.value } : {}),
       skillPath: skill.path,
       alias: skill.name
     }
@@ -1169,7 +1294,7 @@ async function enableGroup(group, scope = 'project', button = null) {
     method: 'POST',
     body: {
       scope,
-      ...(scope === 'project' ? { projectPath: elements.projectPath.value } : {}),
+      ...(needsProjectPath(scope) ? { projectPath: elements.projectPath.value } : {}),
       skillIds: group.skills.map((skill) => skill.id)
     }
   });
@@ -1192,7 +1317,7 @@ async function enableGroup(group, scope = 'project', button = null) {
       method: 'POST',
       body: {
         scope,
-        ...(scope === 'project' ? { projectPath: elements.projectPath.value } : {}),
+        ...(needsProjectPath(scope) ? { projectPath: elements.projectPath.value } : {}),
         skillIds: group.skills.map((skill) => skill.id)
       }
     });
@@ -1263,7 +1388,7 @@ function findSourceInfo(groupKey) {
 }
 
 function canBulkEnableSkill(skill, enabledTargets, scope = 'project') {
-  if (scope === 'hermes' && !['official', 'github', 'personal'].includes(skill.source)) return false;
+  if ((scope === 'hermes' || scope === 'codebuddy') && !['official', 'github', 'personal'].includes(skill.source)) return false;
   return skill.source !== 'archived' && skill.autoEnable !== false && !enabledTargets.has(skill.path);
 }
 
@@ -1282,7 +1407,7 @@ async function mapWithConcurrency(items, limit, worker) {
 }
 
 async function disableGroup(group, scope = 'project', button = null) {
-  const enabledItems = scope === 'global' ? state.global : scope === 'hermes' ? state.hermes : state.enabled;
+  const enabledItems = enabledItemsForScope(scope);
   const enabledByTarget = new Map(enabledItems.filter((item) => (item.canDisable ?? item.isSymlink) && item.targetPath).map((item) => [item.targetPath, item]));
   const aliases = group.skills
     .map((skill) => enabledByTarget.get(skill.path)?.alias)
@@ -1308,7 +1433,7 @@ async function disableGroup(group, scope = 'project', button = null) {
           method: 'POST',
           body: {
             scope,
-            ...(scope === 'project' ? { projectPath: elements.projectPath.value } : {}),
+            ...(needsProjectPath(scope) ? { projectPath: elements.projectPath.value } : {}),
             alias
           }
         });
@@ -1370,11 +1495,11 @@ function enableMessage(skillName, result, scope = 'project') {
 
   return result.claudeSync
     ? t('enable.withClaude', { name: skillName })
-    : t(`enable.${['global', 'hermes'].includes(scope) ? scope : 'project'}`, { name: skillName });
+    : t(`enable.${['global', 'hermes', 'codebuddy'].includes(scope) ? scope : 'project'}`, { name: skillName });
 }
 
 function scopeLabel(scope) {
-  return ['project', 'global', 'hermes'].includes(scope) ? t(`scope.label.${scope}`) : scope;
+  return ['project', 'global', 'hermes', 'codebuddy'].includes(scope) ? t(`scope.label.${scope}`) : scope;
 }
 
 async function disable(alias, scope = 'project') {
@@ -1386,18 +1511,18 @@ async function disable(alias, scope = 'project') {
     method: 'POST',
     body: {
       scope,
-      ...(scope === 'project' ? { projectPath: elements.projectPath.value } : {}),
+      ...(needsProjectPath(scope) ? { projectPath: elements.projectPath.value } : {}),
       alias
     }
   });
-  setMessage(t('disable.removed', { scope: scopeLabel(scope), directory: scope === 'hermes' ? '~/.hermes/skills' : '.agents/skills', alias }));
+  setMessage(t('disable.removed', { scope: scopeLabel(scope), directory: scopeDirectory(scope), alias }));
   await loadState({ button: null });
 }
 
 async function disableAgents(scope = 'project') {
   // 防御：click 裸绑定会把 PointerEvent 当作 scope 传入，这里兜底回 project。
   if (typeof scope !== 'string') scope = 'project';
-  const enabledItems = scope === 'global' ? state.global : scope === 'hermes' ? state.hermes : state.enabled;
+  const enabledItems = enabledItemsForScope(scope);
   const aliases = enabledItems.filter((skill) => skill.canDisable ?? skill.isSymlink).map((skill) => skill.alias);
   if (aliases.length === 0) {
     setMessage(t('bulk.nothingToClear', { scope: scopeLabel(scope) }));
@@ -1409,16 +1534,22 @@ async function disableAgents(scope = 'project') {
     return;
   }
 
-  const directory = scope === 'hermes' ? '~/.hermes/skills' : '.agents/skills';
+  const directory = scopeDirectory(scope);
   if (!confirmBulkClear(t('bulk.confirmClearDirectory', { directory, n: aliases.length }), aliases.length)) return;
 
-  const clearButton = scope === 'global' ? elements.disableGlobal : scope === 'hermes' ? elements.disableHermes : elements.disableAgents;
+  const clearButton = scope === 'global'
+    ? elements.disableGlobal
+    : scope === 'hermes'
+      ? elements.disableHermes
+      : scope === 'codebuddy'
+        ? elements.disableCodebuddy
+        : elements.disableAgents;
   await withButtonState(clearButton, '…', async () => {
     const results = await Promise.allSettled(aliases.map((alias) => api('/api/disable', {
       method: 'POST',
       body: {
         scope,
-        ...(scope === 'project' ? { projectPath: elements.projectPath.value } : {}),
+        ...(needsProjectPath(scope) ? { projectPath: elements.projectPath.value } : {}),
         alias
       }
     })));
@@ -1430,7 +1561,7 @@ async function disableAgents(scope = 'project') {
     if (failed.length) message.push(t('bulk.clearFailedList', { n: failed.length, list: joinList(failed) }));
     setMessage(joinClauses(message), failed.length > 0);
     await loadState({ button: null });
-  }, () => (scope === 'global' ? state.global : scope === 'hermes' ? state.hermes : state.enabled).filter((skill) => skill.canDisable ?? skill.isSymlink).length === 0);
+  }, () => enabledItemsForScope(scope).filter((skill) => skill.canDisable ?? skill.isSymlink).length === 0);
 }
 
 async function syncClaude() {

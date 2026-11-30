@@ -96,6 +96,95 @@ test('global enable creates only the shared Agents link and is visible independe
   assert.equal(state.global[0].directory, globalDir);
 });
 
+test('CodeBuddy enablement writes into the project .codebuddy/skills directory', async () => {
+  const root = await makeTempDir('skills-codebuddy-root-');
+  const project = await makeTempDir('skills-codebuddy-project-');
+  const globalDir = await makeTempDir('skills-codebuddy-global-dir-');
+  const hermesDir = await makeTempDir('skills-codebuddy-hermes-dir-');
+  const skill = path.join(root, 'personal', 'codebuddy-tool');
+
+  await ensureSourceFolders(root);
+  await mkdir(skill, { recursive: true });
+  await writeFile(path.join(skill, 'SKILL.md'), '# CodeBuddy tool\n');
+
+  const result = await enableSkill(root, {
+    scope: 'codebuddy',
+    projectPath: project,
+    skillPath: skill,
+    alias: 'codebuddy-tool'
+  });
+
+  assert.equal(result.scope, 'codebuddy');
+  assert.equal(result.linkPath, path.join(project, '.codebuddy', 'skills', 'codebuddy-tool'));
+  assert.equal((await lstat(result.linkPath)).isSymbolicLink(), true);
+
+  const state = await getState(root, project, { globalDir, hermesDir });
+  assert.equal(state.enabled.length, 0);
+  assert.equal(state.global.length, 0);
+  assert.equal(state.hermes.length, 0);
+  assert.equal(state.codebuddy.length, 1);
+  assert.equal(state.codebuddy[0].alias, 'codebuddy-tool');
+  assert.equal(state.codebuddy[0].agent, 'CodeBuddy');
+  assert.equal(state.codebuddy[0].canDisable, true);
+
+  await disableSkill({ scope: 'codebuddy', rootDir: root, projectPath: project, alias: 'codebuddy-tool' });
+  assert.equal((await getState(root, project, { globalDir, hermesDir })).codebuddy.length, 0);
+});
+
+test('CodeBuddy rejects bundled and archived sources and preserves foreign entries', async () => {
+  const root = await makeTempDir('skills-codebuddy-safety-root-');
+  const project = await makeTempDir('skills-codebuddy-safety-project-');
+  const archivedSkill = path.join(root, 'archived', 'local-only');
+  const external = await makeTempDir('skills-codebuddy-external-');
+  const codebuddyDir = path.join(project, '.codebuddy', 'skills');
+
+  await ensureSourceFolders(root);
+  await mkdir(archivedSkill, { recursive: true });
+  await writeFile(path.join(archivedSkill, 'SKILL.md'), '# Archived only\n');
+  await writeFile(path.join(external, 'SKILL.md'), '# External\n');
+  await mkdir(codebuddyDir, { recursive: true });
+  await symlink(external, path.join(codebuddyDir, 'local-only'), 'dir');
+
+  await assert.rejects(
+    () => enableSkill(root, {
+      scope: 'codebuddy',
+      projectPath: project,
+      skillPath: archivedSkill,
+      alias: 'local-only'
+    }),
+    /CodeBuddy 只允许启用 official、github 或 personal 来源/
+  );
+  await assert.rejects(
+    () => disableSkill({ scope: 'codebuddy', rootDir: root, projectPath: project, alias: 'local-only' }),
+    /不属于当前 Skillcaddy 原件库的 codebuddy 软链接/
+  );
+  assert.equal((await lstat(path.join(codebuddyDir, 'local-only'))).isSymbolicLink(), true);
+
+  await symlink(path.join(root, 'github', 'missing'), path.join(codebuddyDir, 'missing'), 'dir');
+
+  const state = await getState(root, project);
+  assert.equal(state.codebuddy[0].canDisable, false);
+  assert.equal(state.advice.some((item) => item.type === 'codebuddy-broken-link'), true);
+});
+
+test('project and CodeBuddy scopes can share an alias without affecting each other', async () => {
+  const root = await makeTempDir('skills-codebuddy-coexist-root-');
+  const project = await makeTempDir('skills-codebuddy-coexist-project-');
+  const skill = path.join(root, 'personal', 'shared');
+
+  await ensureSourceFolders(root);
+  await mkdir(skill, { recursive: true });
+  await writeFile(path.join(skill, 'SKILL.md'), '# Shared\n');
+  await enableSkill(root, { projectPath: project, skillPath: skill, alias: 'shared' });
+  await enableSkill(root, { scope: 'codebuddy', projectPath: project, skillPath: skill, alias: 'shared' });
+
+  const state = await getState(root, project, { globalDir: await makeTempDir('skills-codebuddy-coexist-global-') });
+  assert.equal(state.enabled.length, 1);
+  assert.equal(state.codebuddy.length, 1);
+  assert.equal(state.enabled[0].linkPath, path.join(project, '.agents', 'skills', 'shared'));
+  assert.equal(state.codebuddy[0].linkPath, path.join(project, '.codebuddy', 'skills', 'shared'));
+});
+
 test('Hermes enablement is an independent scope for eligible third-party sources', async () => {
   const root = await makeTempDir('skills-hermes-root-');
   const project = await makeTempDir('skills-hermes-project-');

@@ -28,6 +28,11 @@
             <span class="topbar-toggle-track" aria-hidden="true"></span>
             <span id="hermesToggleLabel" class="topbar-toggle-label">Hermes</span>
           </label>
+          <label class="topbar-toggle" title="在已启用面板和库操作里显示或隐藏 CodeBuddy 段" data-i18n-title="topbar.codebuddyToggle">
+            <input id="codebuddyToggle" type="checkbox" data-focus-key="codebuddy-toggle" aria-describedby="codebuddyToggleLabel">
+            <span class="topbar-toggle-track" aria-hidden="true"></span>
+            <span id="codebuddyToggleLabel" class="topbar-toggle-label">CodeBuddy</span>
+          </label>
           <div class="locale-switch" role="group" aria-label="界面语言" data-i18n-aria-label="topbar.language">
             <button type="button" class="locale-option" data-locale="zh" data-focus-key="locale-zh" lang="zh-CN">中</button>
             <button type="button" class="locale-option" data-locale="en" data-focus-key="locale-en" lang="en">EN</button>
@@ -95,7 +100,7 @@
           <div class="enabled-toolbar">
             <label class="enabled-search" for="enabledSearch">
               <span data-i18n="enabled.searchLabel">查找已启用</span>
-              <input id="enabledSearch" type="search" data-focus-key="enabled-search" placeholder="搜索名称或来源…" aria-label="搜索已启用的 skill" data-i18n-placeholder="enabled.searchPlaceholder" data-i18n-aria-label="enabled.searchAria" aria-controls="enabledList claudeSkillList globalList hermesList" autocomplete="off">
+              <input id="enabledSearch" type="search" data-focus-key="enabled-search" placeholder="搜索名称或来源…" aria-label="搜索已启用的 skill" data-i18n-placeholder="enabled.searchPlaceholder" data-i18n-aria-label="enabled.searchAria" aria-controls="enabledList claudeSkillList globalList hermesList codebuddyList" autocomplete="off">
             </label>
             <p id="enabledSearchSummary" class="enabled-search-summary" role="status" aria-live="polite" hidden></p>
           </div>
@@ -157,6 +162,20 @@
               <div class="scope-card-footer">
                 <code>~/.hermes/skills</code>
                 <button id="disableHermes" class="secondary danger column-title-action" data-focus-key="hermes-clear" data-focus-fallback-key="skill-search" title="一键清空 Hermes ~/.hermes/skills（数量见上方计数）" aria-label="一键清空 Hermes ~/.hermes/skills" data-i18n-title="scope.hermesClearTitle" data-i18n-aria-label="scope.hermesClearAria" data-i18n="scope.clearAll">批量清空</button>
+              </div>
+            </section>
+            <section class="enabled-column scope-card scope-codebuddy" data-codebuddy-section>
+              <div class="column-title">
+                <span class="scope-icon" aria-hidden="true">◈</span>
+                <div class="scope-title-copy">
+                  <h3>CodeBuddy</h3>
+                  <p class="scope-summary"><strong id="codebuddyCount" class="count">0</strong> <span data-i18n="scope.codebuddySummary">已启用 · 仅适用于 CodeBuddy</span> <span id="codebuddyResultCount" class="scope-result" hidden></span></p>
+                </div>
+              </div>
+              <div id="codebuddyList" class="list compact"></div>
+              <div class="scope-card-footer">
+                <code>.codebuddy/skills</code>
+                <button id="disableCodebuddy" class="secondary danger column-title-action" data-focus-key="codebuddy-clear" data-focus-fallback-key="skill-search" title="一键清空 CodeBuddy .codebuddy/skills（数量见上方计数）" aria-label="一键清空 CodeBuddy .codebuddy/skills" data-i18n-title="scope.codebuddyClearTitle" data-i18n-aria-label="scope.codebuddyClearAria" data-i18n="scope.clearAll">批量清空</button>
               </div>
             </section>
           </div>

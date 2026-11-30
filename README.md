@@ -23,6 +23,7 @@ Skillcaddy fixes this with one library directory as the source of truth and expl
 - **Zero project pollution** — enable by symlink into `.agents/skills/`; never copy
 - **Project or global scope** — project links stay local; global links go only to `~/.agents/skills/`
 - **Independent Hermes scope** — `official`/`github`/`personal` skills explicitly link to `~/.hermes/skills/`; it ignores `HERMES_HOME` and never changes project/global scopes
+- **Independent CodeBuddy scope** — the same eligible skills can link into `<project>/.codebuddy/skills/` so CodeBuddy sees them; project-level and independent of Agents, global, and Hermes enablement
 - **Multi-Agent by default** — one symlink reaches Claude Code, Codex, OpenCode, Pi via their standard paths
 - **Independent enable / disable** — agents-side and Claude-Code-side are tracked separately
 - **Safe by default** — disable only removes the symlink; `archived/` requires explicit naming
@@ -90,7 +91,7 @@ npm run check:specs
 
 Both commands are idempotent. `check:specs` is also part of `npm test`; a repository with no `specs/` directory passes, and `--strict` inverts that.
 
-The Web library keeps project, global, and Hermes enablement independent. Enabling a skill globally does not disable its project action: you can still add the same skill to the current project when that project needs its own setup, Claude Code synchronization, or explicit project-level precedence. Collection actions show separate project/global/Hermes progress; text search expands matching collections, while source and tag filters keep collections collapsed for compact browsing. The enabled panel presents project Agents and Claude Code as side-by-side channel slots, with full-width global and Hermes slots below; a shared enabled-skill search finds a name or source without scrolling long lists.
+The Web library keeps project, global, Hermes, and CodeBuddy enablement independent. Enabling a skill globally does not disable its project action: you can still add the same skill to the current project when that project needs its own setup, Claude Code synchronization, or explicit project-level precedence. Collection actions show separate project/global/Hermes/CodeBuddy progress; text search expands matching collections, while source and tag filters keep collections collapsed for compact browsing. The enabled panel presents project Agents and Claude Code as side-by-side channel slots, with full-width global, Hermes, and CodeBuddy slots below; a shared enabled-skill search finds a name or source without scrolling long lists.
 
 ### Global CLI / TUI command
 
@@ -194,7 +195,7 @@ You can also pass the project path through the URL:
 http://127.0.0.1:4173/?projectPath=<encoded-project-path>
 ```
 
-The page loads that project immediately, keeps recently used project paths in browser-local history, and lets you bulk-enable all available skills from a library with the library-level `+` button. The enabled panel groups project Agents, Claude Code, global Agents, and Hermes into explicit channel slots and provides one shared search across their enabled entries. If a library was enabled by mistake, use the library-level `×` button to clean that library from both Agents and Claude Code.
+The page loads that project immediately, keeps recently used project paths in browser-local history, and lets you bulk-enable all available skills from a library with the library-level `+` button. The enabled panel groups project Agents, Claude Code, global Agents, Hermes, and CodeBuddy into explicit channel slots (Hermes and CodeBuddy are collapsed by default and can be opened from the top bar) and provides one shared search across their enabled entries. If a library was enabled by mistake, use the library-level `×` button to clean that library from both Agents and Claude Code.
 
 ## Hot ranking
 
@@ -235,7 +236,7 @@ The apply command writes equivalent sidecar metadata and retains the legacy file
 
 Some collections require a one-time, per-project setup after their skills are enabled. Skillcaddy keeps these contracts outside third-party clones under `collection-metadata/<source>/<collection>.json`. `/api/state` reports each configured collection as `missing`, `partial`, `ready`, or `invalid`. Global enablement never runs or requests project setup.
 
-Library-level enablement uses an explicit `scope` (`project`, `global`, or `hermes`) with `POST /api/enable-plan` and `POST /api/enable-collection` to apply the shared plan. Project scope includes declared setup guidance; global scope only creates `~/.agents/skills` links; Hermes scope accepts `official`, `github`, and `personal` skills and creates direct links under `~/.hermes/skills/`. One lifecycle classifies every candidate as enabled, unchanged, skipped, or failed. Enabling links remains allowed, but an incomplete project collection is shown as pending rather than ready. Interactive setup is never run silently, and collection metadata cannot provide executable shell commands.
+Library-level enablement uses an explicit `scope` (`project`, `global`, `hermes`, or `codebuddy`) with `POST /api/enable-plan` and `POST /api/enable-collection` to apply the shared plan. Project scope includes declared setup guidance; global scope only creates `~/.agents/skills` links; Hermes scope accepts `official`, `github`, and `personal` skills and creates direct links under `~/.hermes/skills/`; CodeBuddy scope is project-bound and writes the same eligible sources into `<project>/.codebuddy/skills/`. One lifecycle classifies every candidate as enabled, unchanged, skipped, or failed. Enabling links remains allowed, but an incomplete project collection is shown as pending rather than ready. Interactive setup is never run silently, and collection metadata cannot provide executable shell commands.
 
 ## Platform compatibility
 
@@ -394,7 +395,7 @@ npm run source -- update-git --project /path/to/project
 ```
 
 `--project` is required so project links are checked; global `~/.agents/skills/`
-links are always scanned as well. A breaking update reports project, global, and Hermes
+links are always scanned as well, and the project's `.codebuddy/skills/` links are checked alongside them. A breaking update reports project, global, Hermes, and CodeBuddy
 links separately. `--allow-breaking` authorizes the source replacement but
 leaves affected links in place, where they may become broken.
 
@@ -437,13 +438,13 @@ Lets an Agent (especially Codex) know how to use Skillcaddy itself correctly:
 - Health check (broken links, alias conflicts, archived mis-enabled)
 - Detect conflicts and require user confirmation
 
-**Safety rules**: operate only on explicit project, global `.agents/skills`, or Hermes `~/.hermes/skills` scopes; never delete central source files; never take over ordinary or foreign entries; Hermes accepts only `official`/`github`/`personal` sources; never touch `archived/` unless explicitly named; always produce a dry-run summary before any state change.
+**Safety rules**: operate only on explicit project, global `.agents/skills`, Hermes `~/.hermes/skills`, or project CodeBuddy `.codebuddy/skills` scopes; never delete central source files; never take over ordinary or foreign entries; Hermes and CodeBuddy accept only `official`/`github`/`personal` sources; never touch `archived/` unless explicitly named; always produce a dry-run summary before any state change.
 
 **Invocation**: `agents/openai.yaml` sets `allow_implicit_invocation: true`, so the Agent auto-loads it when seeing a relevant request.
 
 ## Enable / Disable
 
-**Enable**: creates a symlink in the selected scope pointing back into the central library. Project scope also best-effort syncs Claude Code; global scope writes only `~/.agents/`; Hermes scope writes only `~/.hermes/` for eligible sources.
+**Enable**: creates a symlink in the selected scope pointing back into the central library. Project scope also best-effort syncs Claude Code; global scope writes only `~/.agents/`; Hermes scope writes only `~/.hermes/` for eligible sources; CodeBuddy scope writes only `<project>/.codebuddy/skills/` for eligible sources.
 
 ```text
 <project>/.agents/skills/<alias> -> <skillcaddy>/<source>/<skill>

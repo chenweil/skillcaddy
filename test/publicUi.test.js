@@ -48,10 +48,30 @@ test('Hermes scope is exposed separately from project and global actions', () =>
   assert.equal(zhLocale['skill.enableHermes'], '启用 Hermes');
 });
 
+test('CodeBuddy scope is exposed separately from project, global and Hermes actions', () => {
+  assert.match(indexSource, /id="codebuddyCount"/);
+  assert.match(indexSource, /id="codebuddyList"/);
+  assert.match(appSource, /scope: 'codebuddy'/);
+  assert.match(appSource, /group-enable-codebuddy/);
+  assert.match(appSource, /t\(isCodebuddyEnabled \? 'skill\.codebuddyEnabled' : 'skill\.enableCodebuddy'\)/);
+  assert.equal(zhLocale['skill.enableCodebuddy'], '启用 CodeBuddy');
+});
+
+test('CodeBuddy topbar toggle persists to localStorage and applies body class', () => {
+  assert.match(indexSource, /id="codebuddyToggle"[^>]*type="checkbox"/);
+  assert.match(appSource, /CODEBUDDY_TOGGLE_KEY\s*=\s*'skillcaddy\.showCodebuddy'/);
+  assert.match(appSource, /CODEBUDDY_TOGGLE_DEFAULT\s*=\s*false/);
+  assert.match(appSource, /applyCodebuddyToggle\(readCodebuddyToggle\(\)\)/);
+  assert.match(appSource, /localStorage\.setItem\(CODEBUDDY_TOGGLE_KEY/);
+  assert.match(appSource, /document\.body\.classList\.toggle\('codebuddy-hidden',\s*!enabled\)/);
+  // 关闭时三处同步折叠：已启用面板的 CodeBuddy 段、库分组 CodeBuddy 操作、单条 skill 卡 CodeBuddy 按钮。
+  assert.match(styleSource, /body\.codebuddy-hidden \[data-codebuddy-section\],[\s\S]*?body\.codebuddy-hidden \.codebuddy-scope-actions/);
+});
+
 test('collapsed skill groups defer card DOM until expansion', () => {
   assert.match(
     appSource,
-    /if \(!isCollapsed\) \{[\s\S]*?group\.skills\.forEach\(\(skill\) => items\.append\(renderSkill\(skill, enabledTargets, globalTargets, hermesTargets\)\)\);[\s\S]*?\}/
+    /if \(!isCollapsed\) \{[\s\S]*?group\.skills\.forEach\(\(skill\) => items\.append\(renderSkill\(skill, enabledTargets, globalTargets, hermesTargets, codebuddyTargets\)\)\);[\s\S]*?\}/
   );
   assert.match(appSource, /sourceFilter\.addEventListener\('change', renderSkills\)/);
   assert.match(appSource, /state\.searchQuery = event\.target\.value\.trim\(\)\.toLowerCase\(\);\s*renderSkills\(\)/);
@@ -92,27 +112,29 @@ test('Hermes topbar toggle persists to localStorage and applies body class', () 
   assert.match(styleSource, /body\.hermes-hidden \[data-hermes-section\],[\s\S]*?body\.hermes-hidden \.hermes-scope-actions/);
 });
 
-test('enabled panel presents four distinct agent channel slots', () => {
-  // 四个已启用段都在同一个 .enabled-grid 内（Agents、Claude Code、全局、Hermes）。
-  assert.match(indexSource, /class="enabled-grid"[\s\S]*?id="enabledList"[\s\S]*?id="claudeSkillList"[\s\S]*?id="globalList"[\s\S]*?id="hermesList"/);
+test('enabled panel presents five distinct agent channel slots', () => {
+  // 五个已启用段都在同一个 .enabled-grid 内（Agents、Claude Code、全局、Hermes、CodeBuddy）。
+  assert.match(indexSource, /class="enabled-grid"[\s\S]*?id="enabledList"[\s\S]*?id="claudeSkillList"[\s\S]*?id="globalList"[\s\S]*?id="hermesList"[\s\S]*?id="codebuddyList"/);
   assert.match(indexSource, /data-hermes-section/);
+  assert.match(indexSource, /data-codebuddy-section/);
   // 每个通道有专属标识和常驻用途说明，批量动作落在卡片底部。
   assert.match(indexSource, /class="scope-icon"[^>]*>⚙<\/span>[\s\S]*?<h3>Agents<\/h3>/);
   assert.match(indexSource, /class="scope-icon"[^>]*>⌬<\/span>[\s\S]*?<h3>Claude Code<\/h3>/);
   assert.match(indexSource, /class="scope-icon"[^>]*>⌂<\/span>[\s\S]*?<h3 data-i18n=\"scope\.global\">全局<\/h3>/);
   assert.match(indexSource, /class="scope-icon"[^>]*>⏣<\/span>[\s\S]*?<h3>Hermes<\/h3>/);
+  assert.match(indexSource, /class="scope-icon"[^>]*>◈<\/span>[\s\S]*?<h3>CodeBuddy<\/h3>/);
   assert.match(indexSource, /class="scope-card-footer"[\s\S]*?id="disableAgents"/);
   assert.match(indexSource, /id="claudeSkillList"[\s\S]*?class="scope-card-footer"[\s\S]*?id="syncClaude"[\s\S]*?id="unlinkClaude"/);
   assert.match(indexSource, /class="column-title-actions"/);
   assert.match(indexSource, /class="column-title"/);
-  assert.match(enabledSource, /\.scope-global,[\s\S]*?\.scope-hermes\s*\{[\s\S]*?grid-column: 1 \/ -1/);
+  assert.match(enabledSource, /\.scope-global,[\s\S]*?\.scope-hermes,[\s\S]*?\.scope-codebuddy\s*\{[\s\S]*?grid-column: 1 \/ -1/);
   assert.match(enabledSource, /\.list\.compact\s*\{[\s\S]*?max-height: 280px;[\s\S]*?overflow-y: auto/);
   assert.match(enabledSource, /\.enabled-grid\s*\{[\s\S]*?grid-template-columns: repeat\(2/);
 });
 
 test('enabled panel provides one shared search for every channel', () => {
   assert.match(indexSource, /class="enabled-toolbar"[\s\S]*?id="enabledSearch"[^>]*type="search"/);
-  assert.match(indexSource, /id="enabledSearch"[^>]*aria-controls="enabledList claudeSkillList globalList hermesList"/);
+  assert.match(indexSource, /id="enabledSearch"[^>]*aria-controls="enabledList claudeSkillList globalList hermesList codebuddyList"/);
   assert.match(indexSource, /id="enabledSearchSummary"[^>]*role="status"[^>]*aria-live="polite"/);
   assert.match(appSource, /enabledQuery: ''/);
   assert.match(appSource, /elements\.enabledSearch\.addEventListener\('input'/);

@@ -105,7 +105,7 @@ The creation of a scope-specific link to a skill already present in the central 
 _Avoid_: Download, installation
 
 **Enablement scope**:
-The boundary that owns an enabled skill: one project, the user's shared Agent environment, or the user's Hermes environment.
+The boundary that owns an enabled skill: one project, the user's shared Agent environment, the user's Hermes environment, or one project's CodeBuddy environment.
 _Avoid_: Target path, install mode
 
 **Project enablement**:
@@ -124,8 +124,16 @@ _Avoid_: Hermes mirror, global mirror
 An acquired `official`, `github`, or `personal` source that may be explicitly enabled into Hermes. Bundled repository skills and `archived` sources are outside Hermes enablement.
 _Avoid_: Third-party mirror, every source
 
+**CodeBuddy enablement**:
+Enablement owned by one project and available through that project's CodeBuddy skill directory. It is explicit, requires a project path, and is independent of project Agents enablement, global Agent enablement, Hermes enablement, and project Claude Code synchronization.
+_Avoid_: CodeBuddy mirror, global mirror
+
+**CodeBuddy-eligible source**:
+An acquired `official`, `github`, or `personal` source that may be explicitly enabled into CodeBuddy. Bundled repository skills and `archived` sources are outside CodeBuddy enablement.
+_Avoid_: Third-party mirror, every source
+
 **Collection enablement**:
-A scoped operation that applies enablement to every eligible skill in one collection and classifies each candidate as enabled, unchanged, skipped, or failed. Project setup readiness remains project-scoped, and Collection enablement never establishes it; Hermes enablement still applies its source-eligibility boundary.
+A scoped operation that applies enablement to every eligible skill in one collection and classifies each candidate as enabled, unchanged, skipped, or failed. Project setup readiness remains project-scoped, and Collection enablement never establishes it; Hermes and CodeBuddy enablement still apply their source-eligibility boundary.
 _Avoid_: Bulk installation, collection setup
 
 **Skill**:

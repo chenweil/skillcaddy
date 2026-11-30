@@ -29,6 +29,7 @@ export async function runSourceCli({
   projectPath = process.cwd(),
   globalDir,
   hermesDir,
+  codebuddyDir,
   tarPath,
   imageLimits,
   stdin = process.stdin,
@@ -128,7 +129,7 @@ export async function runSourceCli({
         printUsage(stderr);
         return 2;
       }
-      const context = { rootDir, projectPath: effectiveProjectPath, globalDir, hermesDir };
+      const context = { rootDir, projectPath: effectiveProjectPath, globalDir, hermesDir, codebuddyDir };
       const planUpdate = parsed.allowBreaking
         ? planBreakingUpdateSource
         : planUpdateSource;
@@ -156,7 +157,7 @@ export async function runSourceCli({
         printUsage(stderr);
         return 2;
       }
-      const result = await updateGitSources({ rootDir, projectPath: effectiveProjectPath, globalDir, hermesDir });
+      const result = await updateGitSources({ rootDir, projectPath: effectiveProjectPath, globalDir, hermesDir, codebuddyDir });
       printGitUpdateBatch(result, stdout, parsed);
       return result.sources.some(
         (source) => source.status === 'failed' ||
@@ -170,7 +171,7 @@ export async function runSourceCli({
         printUsage(stderr);
         return 2;
       }
-      const context = { rootDir, projectPath: effectiveProjectPath, globalDir, hermesDir };
+      const context = { rootDir, projectPath: effectiveProjectPath, globalDir, hermesDir, codebuddyDir };
       const planRepair = parsed.allowBreaking
         ? planBreakingRepairSource
         : planRepairSource;

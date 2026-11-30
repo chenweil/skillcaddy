@@ -38,6 +38,26 @@ test('keeps optional bulk exclusions and already-enabled skills out of targets',
   assert.deepEqual(plan.unchangedSkillIds, [readySkill.id]);
 });
 
+test('CodeBuddy plans include personal skills and exclude bundled skills', () => {
+  const state = {
+    skills: [
+      skill('official/tool', '/library/official/tool', true),
+      skill('personal/tool', '/library/personal/tool', true),
+      skill('local/tool', '/library/local/tool', true)
+    ],
+    codebuddy: [],
+    setups: []
+  };
+
+  const plan = buildCollectionEnablePlan(state, state.skills.map((item) => item.id), { scope: 'codebuddy' });
+  assert.deepEqual(plan.targetSkillIds, ['official/tool', 'personal/tool']);
+  assert.deepEqual(plan.skippedSkillIds, ['local/tool']);
+  assert.throws(
+    () => buildSkillEnablePlan(state, 'local/tool', undefined, 'codebuddy'),
+    /CodeBuddy 不允许启用 local 来源/
+  );
+});
+
 test('Hermes plans include personal skills and exclude bundled skills', () => {
   const state = {
     skills: [

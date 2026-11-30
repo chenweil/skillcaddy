@@ -54,6 +54,9 @@
   --scope-hermes-surface: #fff8df;
   --scope-hermes-line: #eadba4;
   --scope-hermes-ink: #78601b;
+  --scope-codebuddy-surface: #e8f6f3;
+  --scope-codebuddy-line: #b3dbd2;
+  --scope-codebuddy-ink: #1c6557;
   --radius-md: 8px;
   --radius-lg: 12px;
   --radius-xl: 16px;
@@ -108,6 +111,9 @@
     --scope-hermes-surface: #282519;
     --scope-hermes-line: #5b512b;
     --scope-hermes-ink: #f1d875;
+    --scope-codebuddy-surface: #122925;
+    --scope-codebuddy-line: #2c5a4f;
+    --scope-codebuddy-ink: #7ad3bf;
   }
 }
 
@@ -353,6 +359,15 @@ body.hermes-hidden [data-hermes-section],
 body.hermes-hidden .hermes-scope-actions,
 body.hermes-hidden .skill-hermes-action,
 body.hermes-hidden [data-focus-scope="hermes"] {
+  display: none !important;
+}
+
+/* CodeBuddy 开关关闭：与 Hermes 一样折叠已启用面板的 CodeBuddy 段、
+   库分组里的 CodeBuddy 操作与单条 skill 卡片上的 CodeBuddy 按钮。 */
+body.codebuddy-hidden [data-codebuddy-section],
+body.codebuddy-hidden .codebuddy-scope-actions,
+body.codebuddy-hidden .skill-codebuddy-action,
+body.codebuddy-hidden [data-focus-scope="codebuddy"] {
   display: none !important;
 }
 
@@ -1166,7 +1181,8 @@ button.danger:disabled,
 
 .group-enable-all,
 .group-enable-global,
-.group-enable-hermes {
+.group-enable-hermes,
+.group-enable-codebuddy {
   min-width: 44px;
   height: 36px;
   background: var(--primary-strong);
@@ -1183,13 +1199,16 @@ button.danger:disabled,
 .group-enable-global:active,
 .group-enable-global:hover,
 .group-enable-hermes:active,
-.group-enable-hermes:hover {
+.group-enable-hermes:hover,
+.group-enable-codebuddy:active,
+.group-enable-codebuddy:hover {
   background: var(--primary-active);
 }
 
 .group-enable-all:disabled,
 .group-enable-global:disabled,
-.group-enable-hermes:disabled {
+.group-enable-hermes:disabled,
+.group-enable-codebuddy:disabled {
   background: var(--primary-disabled);
   color: var(--muted);
 }
@@ -1205,6 +1224,11 @@ button.danger:disabled,
 }
 
 .group-enable-hermes.is-complete {
+  background: var(--success);
+  color: var(--on-primary);
+}
+
+.group-enable-codebuddy.is-complete {
   background: var(--success);
   color: var(--on-primary);
 }

@@ -31,7 +31,8 @@
 }
 
 .scope-global,
-.scope-hermes {
+.scope-hermes,
+.scope-codebuddy {
   grid-column: 1 / -1;
 }
 
@@ -45,6 +46,12 @@
   --scope-surface: var(--scope-hermes-surface);
   --scope-line: var(--scope-hermes-line);
   --scope-ink: var(--scope-hermes-ink);
+}
+
+.scope-codebuddy {
+  --scope-surface: var(--scope-codebuddy-surface);
+  --scope-line: var(--scope-codebuddy-line);
+  --scope-ink: var(--scope-codebuddy-ink);
 }
 
 .column-title {
@@ -266,7 +273,8 @@
   }
 
   .scope-global,
-  .scope-hermes {
+  .scope-hermes,
+  .scope-codebuddy {
     grid-column: auto;
   }
 

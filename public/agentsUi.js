@@ -129,6 +129,20 @@ function scopeConfig(scope, elements) {
       emptyDetail: t('enabled.hermesEmptyDetail')
     };
   }
+  if (scope === 'codebuddy') {
+    return {
+      key: 'codebuddy',
+      label: 'CodeBuddy',
+      directory: '.codebuddy/skills',
+      list: elements.codebuddyList,
+      clearButton: elements.disableCodebuddy,
+      resultCount: elements.codebuddyResultCount,
+      selector: '#codebuddyList',
+      previewOnly: false,
+      emptyTitle: t('enabled.codebuddyEmptyTitle'),
+      emptyDetail: t('enabled.codebuddyEmptyDetail')
+    };
+  }
   return {
     key: 'agents',
     label: t('scope.label.project'),

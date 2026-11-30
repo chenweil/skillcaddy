@@ -15,7 +15,7 @@ import { readVersion } from './lib/version.js';
 import { enableProjectSkill } from './lib/projectActions.js';
 import { buildCollectionEnablePlan } from './lib/enablePlan.js';
 import { updateSkillMetadata } from './lib/skillMetadata.js';
-import { normalizeEnablementScope } from './lib/enablementScope.js';
+import { normalizeEnablementScope, requiresProjectPath } from './lib/enablementScope.js';
 import { isExistingDirectory } from './lib/projectPath.js';
 import { createSourceInstaller } from './lib/catalog.js';
 import { createHotApi } from './lib/hot/hotApi.js';
@@ -129,7 +129,7 @@ async function handleApi(req, res, url) {
     requireProjectForScope(body, scope);
     sendJson(res, 200, await enableProjectSkill(roots, {
       scope,
-      ...(scope === 'project' ? { projectPath: body.projectPath } : {}),
+      ...(requiresProjectPath(scope) ? { projectPath: body.projectPath } : {}),
       skillPath: body.skillPath,
       alias: body.alias
     }));
@@ -174,7 +174,7 @@ async function handleApi(req, res, url) {
     sendJson(res, 200, await disableSkill({
       scope,
       roots,
-      ...(scope === 'project' ? { projectPath: body.projectPath } : {}),
+      ...(requiresProjectPath(scope) ? { projectPath: body.projectPath } : {}),
       alias: body.alias
     }));
     return;
@@ -248,7 +248,7 @@ function requireApiScope(body) {
 }
 
 function requireProjectForScope(body, scope) {
-  if (scope === 'project' && (!body.projectPath || typeof body.projectPath !== 'string')) {
+  if (requiresProjectPath(scope) && (!body.projectPath || typeof body.projectPath !== 'string')) {
     throw new Error(msg('scope.projectPathRequired'));
   }
 }

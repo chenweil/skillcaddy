@@ -23,6 +23,7 @@ Skillcaddy 用一个原件库目录作单一事实来源，用明确的项目/�
 - **零项目污染** — 启用靠 symlink 落到 `.agents/skills/`，绝不复制
 - **项目或全局作用域** — 项目链接留在项目内；全局链接只写入 `~/.agents/skills/`
 - **独立 Hermes 作用域** — `official`/`github`/`personal` 来源都可以显式链接到 `~/.hermes/skills/`；不跟随 `HERMES_HOME`，也不会改变项目/全局作用域
+- **独立 CodeBuddy 作用域** — 同样 eligible 的 skill 可以链接到 `<项目>/.codebuddy/skills/`，供 CodeBuddy 读取；项目级，独立于 Agents、全局与 Hermes 启用
 - **天生多 Agent 友好** — 一个 symlink 同时被 Claude Code / Codex / OpenCode / Pi 走各自标准路径识别
 - **独立管理启用 / 禁用** — agents 列与 Claude Code 列各自跟踪
 - **安全默认** — 禁用只删 symlink；`archived/` 必须显式点名才启用
@@ -90,7 +91,7 @@ npm run check:specs
 
 两个命令都可重复执行。`check:specs` 同时是 `npm test` 的一环；没有 `specs/` 目录的仓库判为通过，加 `--strict` 可反转这一判定。
 
-Web 原件库中的项目、全局和 Hermes 启用彼此独立。全局启用 skill 后，项目操作仍然可用：如果当前项目需要自己的 setup、Claude Code 同步或明确的项目级优先关系，仍可把同一个 skill 添加到当前项目。库级操作会分别显示项目/全局/Hermes 启用进度；关键词搜索自动展开命中的库，来源和标签筛选则保持折叠，方便紧凑浏览。已启用面板把项目 Agents 与 Claude Code 并列为项目通道，把全局与 Hermes 放在下面的整行通道；新增的共享搜索可以按名称或来源快速定位已启用 skill，不必在长列表中滚动查找。
+Web 原件库中的项目、全局、Hermes 和 CodeBuddy 启用彼此独立。全局启用 skill 后，项目操作仍然可用：如果当前项目需要自己的 setup、Claude Code 同步或明确的项目级优先关系，仍可把同一个 skill 添加到当前项目。库级操作会分别显示项目/全局/Hermes/CodeBuddy 启用进度；关键词搜索自动展开命中的库，来源和标签筛选则保持折叠，方便紧凑浏览。已启用面板把项目 Agents 与 Claude Code 并列为项目通道，把全局、Hermes 与 CodeBuddy 放在下面的整行通道；新增的共享搜索可以按名称或来源快速定位已启用 skill，不必在长列表中滚动查找。
 
 ### 全局 CLI / TUI 命令
 
@@ -194,7 +195,7 @@ npm run check:manager
 http://127.0.0.1:4173/?projectPath=<encoded-project-path>
 ```
 
-页面会立即加载该项目，把最近使用的项目路径保存在浏览器本地历史中，并支持通过库标题旁的 `+` 一次启用该库内可用的全部 skills。已启用面板会按 Agents、Claude Code、全局 Agents、Hermes 四个通道展示，并用一个共享搜索框过滤所有已启用条目。如果误点启用了整个库，可以用库标题旁的 `×` 同时清理该库在 Agents 和 Claude Code 中的启用入口。
+页面会立即加载该项目，把最近使用的项目路径保存在浏览器本地历史中，并支持通过库标题旁的 `+` 一次启用该库内可用的全部 skills。已启用面板会按 Agents、Claude Code、全局 Agents、Hermes、CodeBuddy 五个通道展示（Hermes 与 CodeBuddy 默认收起，可在顶栏打开），并用一个共享搜索框过滤所有已启用条目。如果误点启用了整个库，可以用库标题旁的 `×` 同时清理该库在 Agents 和 Claude Code 中的启用入口。
 
 ## 热门排行榜
 
@@ -235,7 +236,7 @@ npm run migrate:metadata -- --yes
 
 部分 collection 在启用 skills 后，还需要针对每个项目执行一次 setup。Skillcaddy 把契约保存在第三方 clone 之外的 `collection-metadata/<source>/<collection>.json`，并通过 `/api/state` 把状态报告为 `missing`、`partial`、`ready` 或 `invalid`。全局启用不会运行或要求项目 setup。
 
-库级一键启用通过 `scope`（`project`、`global` 或 `hermes`）调用 `POST /api/enable-plan` 和 `POST /api/enable-collection`。项目作用域会纳入声明的 setup 指引；全局作用域只创建 `~/.agents/skills` 链接；Hermes 作用域接受 `official`、`github`、`personal` 来源并创建 `~/.hermes/skills/` 直接链接。统一生命周期会把每个候选 skill 分类为已启用、已存在、已跳过或失败。项目配置不完整时只显示为“待配置”，不会被宣称为“已就绪”；交互式 setup 不会静默运行，collection metadata 也不能携带可执行 shell 命令。
+库级一键启用通过 `scope`（`project`、`global`、`hermes` 或 `codebuddy`）调用 `POST /api/enable-plan` 和 `POST /api/enable-collection`。项目作用域会纳入声明的 setup 指引；全局作用域只创建 `~/.agents/skills` 链接；Hermes 作用域接受 `official`、`github`、`personal` 来源并创建 `~/.hermes/skills/` 直接链接；CodeBuddy 作用域绑定项目，把同样 eligible 的来源写入 `<项目>/.codebuddy/skills/`。统一生命周期会把每个候选 skill 分类为已启用、已存在、已跳过或失败。项目配置不完整时只显示为“待配置”，不会被宣称为“已就绪”；交互式 setup 不会静默运行，collection metadata 也不能携带可执行 shell 命令。
 
 ## 平台兼容性
 
@@ -392,7 +393,7 @@ npm run source -- update-git --project /path/to/project
 ```
 
 `--project` 是必填项，用于检查目标项目的 `.agents/skills/` 软链接；全局
-`~/.agents/skills/` 链接总会一并扫描，`~/.hermes/skills/` 也会纳入检查。breaking 更新会分别报告项目、全局和 Hermes
+`~/.agents/skills/` 链接总会一并扫描，`~/.hermes/skills/` 与目标项目的 `.codebuddy/skills/` 也会纳入检查。breaking 更新会分别报告项目、全局、Hermes 和 CodeBuddy
 链接；`--allow-breaking` 只授权替换原件，不会自动删除或重新绑定受影响链接，受影响链接可能因此断开。
 
 如果你手动执行了 `git pull`，导致已登记 Git clone 前进但 registry 没有同步，
@@ -421,13 +422,13 @@ repair 不会 pull、覆盖、stash 或 reset 当前 clone；只有干净、位�
 - 健康检查（断链、别名冲突、archvied 误启用）
 - 检测冲突并要求用户确认
 
-**安全规则**：只在明确选择的项目、全局 `.agents/skills` 或 Hermes `~/.hermes/skills` 作用域操作；不删中央原件；不接管普通目录或外部链接；Hermes 只接受 `official`/`github`/`personal`；不动 `archived/` 除非显式点名；任何状态变更前先给 dry-run 摘要。
+**安全规则**：只在明确选择的项目、全局 `.agents/skills`、Hermes `~/.hermes/skills` 或项目 CodeBuddy `.codebuddy/skills` 作用域操作；不删中央原件；不接管普通目录或外部链接；Hermes 与 CodeBuddy 只接受 `official`/`github`/`personal`；不动 `archived/` 除非显式点名；任何状态变更前先给 dry-run 摘要。
 
 **触发方式**：`agents/openai.yaml` 设置了 `allow_implicit_invocation: true`，Agent 看到相关请求时会自动加载。
 
 ## 启用 / 禁用
 
-**启用**：在选定作用域创建软链接，指向中央库中的 skill 原件。项目作用域还会 best-effort 同步 Claude Code；全局作用域只写入 `~/.agents/skills/`；Hermes 作用域只处理 eligible 来源。
+**启用**：在选定作用域创建软链接，指向中央库中的 skill 原件。项目作用域还会 best-effort 同步 Claude Code；全局作用域只写入 `~/.agents/skills/`；Hermes 作用域只处理 eligible 来源；CodeBuddy 作用域只把 eligible 来源写入 `<项目>/.codebuddy/skills/`。
 
 ```text
 <project>/.agents/skills/<alias> -> <skillcaddy>/<source>/<skill>

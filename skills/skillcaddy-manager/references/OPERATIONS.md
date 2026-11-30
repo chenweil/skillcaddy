@@ -124,6 +124,7 @@ Every enablement request has an explicit scope:
 | `project` | `<project>/.agents/skills/<alias>` | Required | Best-effort to `<project>/.claude/skills/` |
 | `global` | `~/.agents/skills/<alias>` | Not required | Never writes `~/.claude/skills/` |
 | `hermes` | `~/.hermes/skills/<alias>` | Not required | Independent; only `official`/`github`/`personal` sources |
+| `codebuddy` | `<project>/.codebuddy/skills/<alias>` | Required | Independent; only `official`/`github`/`personal` sources |
 
 ### Single skill
 
@@ -159,7 +160,15 @@ curl -sS -X POST http://127.0.0.1:4173/api/enable \
   -d '{"scope":"hermes","skillPath":"/path/to/skill","alias":"skill-name"}'
 ```
 
-Verify the selected scope target. Project scope may report Claude sync; global and Hermes scopes must report no Claude write.
+For CodeBuddy enablement, pass `projectPath` (like `project`); `official`, `github`, and `personal` sources may target `<project>/.codebuddy/skills/<alias>`:
+
+```bash
+curl -sS -X POST http://127.0.0.1:4173/api/enable \
+  -H 'Content-Type: application/json' \
+  -d '{"scope":"codebuddy","projectPath":"/path/to/project","skillPath":"/path/to/skill","alias":"skill-name"}'
+```
+
+Verify the selected scope target. Project scope may report Claude sync; global, Hermes, and CodeBuddy scopes must report no Claude write.
 
 Complete when the rescan reports the expected alias and target, with remaining advice stated.
 
