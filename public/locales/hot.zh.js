@@ -18,6 +18,13 @@ export default Object.freeze({
   'hot.searchPlaceholder': '搜索名称、来源、描述或标签…',
   'hot.refresh': '刷新热门',
   'hot.detailAria': 'skill 详情',
+  // 详情面板的区块标题与署名前缀。英文沿用全大写，保持原有视觉层级。
+  'hot.section.installation': '安装',
+  'hot.section.summary': '简介',
+  'hot.section.skills': '该来源中的 skill（{count}）',
+  'hot.section.skillMd': 'SKILL.MD',
+  'hot.section.related': '相关推荐',
+  'hot.bylinePrefix': '来自 ',
   'hot.refreshFailed': '刷新失败，先显示已有数据',
   'hot.category.all': '全部',
   // {count} 是 DOM 切点，渲染时不替换，数字由独立的 <strong> 填入。

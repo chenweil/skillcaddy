@@ -18,6 +18,13 @@ export default Object.freeze({
   'hot.searchPlaceholder': 'Search name, source, description, or tag…',
   'hot.refresh': 'Refresh trending',
   'hot.detailAria': 'Skill details',
+  // Detail panel section titles and the byline prefix, kept uppercase for the existing visual hierarchy.
+  'hot.section.installation': 'INSTALLATION',
+  'hot.section.summary': 'SUMMARY',
+  'hot.section.skills': 'SKILLS IN THIS SOURCE ({count})',
+  'hot.section.skillMd': 'SKILL.MD',
+  'hot.section.related': 'RELATED',
+  'hot.bylinePrefix': 'by ',
   'hot.refreshFailed': 'Refresh failed. Showing the data already loaded.',
   'hot.category.all': 'All',
   // {count} is a DOM split point: it is not interpolated; a separate <strong> holds the number.

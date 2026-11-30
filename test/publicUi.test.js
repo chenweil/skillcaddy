@@ -433,6 +433,35 @@ test('every t() key used by the web modules exists in the locales', () => {
   for (const key of keys) assert.ok(Object.hasOwn(zhLocale, key), `missing locale key ${key}`);
 });
 
+test('Discover detail section titles and byline come from the locale dictionaries', () => {
+  for (const literal of [
+    "sectionTitle('INSTALLATION')",
+    "sectionTitle('SKILL.MD')",
+    "sectionTitle('RELATED')",
+    'SKILLS IN THIS SOURCE (',
+    "byline.append('by ')"
+  ]) {
+    assert.ok(!hotUiSource.includes(literal), `hot detail still hardcodes ${literal}`);
+  }
+  assert.match(hotUiSource, /sectionTitle\(t\('hot\.section\.installation'\)\)/);
+  assert.match(hotUiSource, /renderSection\(t\('hot\.section\.summary'\)/);
+  assert.match(hotUiSource, /sectionTitle\(t\('hot\.section\.skills', \{ count: skills\.length \}\)\)/);
+  assert.match(hotUiSource, /sectionTitle\(t\('hot\.section\.skillMd'\)\)/);
+  assert.match(hotUiSource, /sectionTitle\(t\('hot\.section\.related'\)\)/);
+  assert.match(hotUiSource, /byline\.append\(t\('hot\.bylinePrefix'\)\)/);
+  for (const key of [
+    'hot.section.installation',
+    'hot.section.summary',
+    'hot.section.skills',
+    'hot.section.skillMd',
+    'hot.section.related',
+    'hot.bylinePrefix'
+  ]) {
+    assert.ok(Object.hasOwn(zhLocale, key), `missing zh key ${key}`);
+    assert.ok(Object.hasOwn(enLocale, key), `missing en key ${key}`);
+  }
+});
+
 test('the top bar offers a Chinese/English switch and API calls carry the UI locale', () => {
   assert.match(indexSource, /class="locale-switch" role="group"[\s\S]*?data-locale="zh"[\s\S]*?data-locale="en"/);
   assert.match(appSource, /button\.setAttribute\('aria-pressed', String\(button\.dataset\.locale === active\)\)/);

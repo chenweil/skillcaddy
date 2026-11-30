@@ -683,7 +683,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
 
     const byline = document.createElement('p');
     byline.className = 'hot-detail-byline';
-    byline.append('by ');
+    byline.append(t('hot.bylinePrefix'));
     const sourceLink = document.createElement('a');
     sourceLink.href = entry.homepage || detail.sourceUrl;
     sourceLink.target = '_blank';
@@ -697,7 +697,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     main.className = 'hot-detail-main';
     main.append(
       renderInstallSection(detail),
-      renderSection('SUMMARY', [summaryText(entry)]),
+      renderSection(t('hot.section.summary'), [summaryText(entry)]),
       renderSkillsSection(detail),
       renderSkillMdSection(detail),
       renderRelatedSection(detail)
@@ -721,7 +721,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
   function renderInstallSection(detail) {
     const section = document.createElement('section');
     section.className = 'detail-section';
-    section.append(sectionTitle('INSTALLATION'));
+    section.append(sectionTitle(t('hot.section.installation')));
 
     const block = document.createElement('div');
     block.className = 'install-block';
@@ -828,7 +828,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     const skills = detail.skills || [];
     const section = document.createElement('section');
     section.className = 'detail-section';
-    section.append(sectionTitle(`SKILLS IN THIS SOURCE (${skills.length})`));
+    section.append(sectionTitle(t('hot.section.skills', { count: skills.length })));
 
     if (skills.length === 0) {
       const note = document.createElement('p');
@@ -994,7 +994,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
     section.className = 'detail-section';
     section.dataset.skillmd = 'true';
     // 标题带上 skill 名：局部切换后，面板自己说明正在看哪个 skill。
-    const title = sectionTitle('SKILL.MD');
+    const title = sectionTitle(t('hot.section.skillMd'));
     const skillName = document.createElement('span');
     skillName.className = 'detail-section-skill';
     // skill id 区分大小写，标题整体大写会把它写成另一个名字。
@@ -1048,7 +1048,7 @@ export function createHotView({ onNavigate = () => {}, onReplace = () => {} } = 
 
     const section = document.createElement('section');
     section.className = 'detail-section';
-    section.append(sectionTitle('RELATED'));
+    section.append(sectionTitle(t('hot.section.related')));
 
     const list = document.createElement('div');
     list.className = 'related-list';
