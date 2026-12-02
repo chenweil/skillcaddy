@@ -172,7 +172,7 @@
     },
     {
       "from": "lib/sourceUpgradeTransaction.js",
-      "allow": ["lib/sourceAcquisitionError.js", "lib/sourceRegistry.js"],
+      "allow": ["lib/sourceAcquisitionError.js", "lib/sourceGitShallow.js", "lib/sourceRegistry.js"],
       "importedBy": ["lib/sourceUpgrade.js"],
       "reason": "Source upgrade transactions — owns directory replacement and Git fast-forward strategies for atomic updates"
     },
@@ -182,8 +182,13 @@
       "reason": "Git URL normalization — derives sanitized repository identity and optional GitHub source focus"
     },
     {
+      "from": "lib/sourceGitShallow.js",
+      "allow": [],
+      "reason": "Git snapshot depth policy — decides clone/fetch depth and reads whether a checkout is shallow"
+    },
+    {
       "from": "lib/sourceGitStaging.js",
-      "allow": ["lib/sourceAcquisitionError.js", "lib/sourcePolicy.js", "lib/sourceTree.js", "lib/sourceValidation.js"],
+      "allow": ["lib/sourceAcquisitionError.js", "lib/sourceGitShallow.js", "lib/sourcePolicy.js", "lib/sourceTree.js", "lib/sourceValidation.js"],
       "reason": "Git source staging — clones complete repositories and returns validated source facts"
     },
     {
@@ -194,7 +199,7 @@
     },
     {
       "from": "lib/sourceGitUpgradeAdapter.js",
-      "allow": ["lib/sourceAcquisitionError.js", "lib/sourceGitUrl.js", "lib/sourcePolicy.js", "lib/sourceRecord.js", "lib/sourceTree.js", "lib/sourceUpgradeAdapter.js", "lib/sourceValidation.js"],
+      "allow": ["lib/sourceAcquisitionError.js", "lib/sourceGitShallow.js", "lib/sourceGitUrl.js", "lib/sourcePolicy.js", "lib/sourceRecord.js", "lib/sourceTree.js", "lib/sourceUpgradeAdapter.js", "lib/sourceValidation.js"],
       "importedBy": ["lib/sourceUpgrade.js", "lib/sourceGitRepair.js"],
       "reason": "Git upgrade preparation adapter — exposes inspection and preparation without lifecycle policy"
     },

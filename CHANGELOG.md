@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - ADR-0013 records the CodeBuddy scope decision.
 
 ### Changed
+- Git sources are cloned and fetched as a single-commit snapshot by default (`--depth 1 --single-branch --no-tags`; set `SKILLCADDY_GIT_DEPTH=full` to keep history). Shallow checkouts update with `reset --hard` after a tracked-file clean check, skip the now-redundant ancestor test when the recorded commit is HEAD, and inspect incoming trees through a temporary worktree — a local clone cannot read a fetched tip in a shallow repository. Registry repair asks the remote tip with `ls-remote` instead of fetching, so re-planning does not cut the ancestry it just checked. One 1.0 GB checkout became 128 MB.
 - The API rejects a `codebuddy` scope request that carries no `projectPath`, matching the project scope.
 
 ## [0.31.0] - 2026-12-01

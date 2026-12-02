@@ -99,6 +99,110 @@ test('fast-forwards a registered Git source and reports a subsequent no-op', asy
   );
 });
 
+test('clones Git sources as a single-commit shallow snapshot', async () => {
+  const fixture = await createGitFixture('shallow-clone');
+  const root = await makeTempDir('source-git-shallow-root-');
+
+  await withGitUrlRewrite(fixture.remoteRoot, async () => {
+    await addFixtureSource(root, fixture);
+    const checkout = path.join(root, 'github', fixture.repository);
+
+    assert.equal(await readHead(checkout), fixture.initialCommit);
+    assert.equal(
+      (await execFile('git', ['-C', checkout, 'rev-parse', '--is-shallow-repository'])).stdout.trim(),
+      'true'
+    );
+    assert.equal(
+      (await execFile('git', ['-C', checkout, 'rev-list', '--count', 'HEAD'])).stdout.trim(),
+      '1'
+    );
+    assert.equal(
+      (await execFile('git', ['-C', checkout, 'config', '--get', 'remote.origin.fetch'])).stdout.trim(),
+      `+refs/heads/${fixture.branch}:refs/remotes/origin/${fixture.branch}`
+    );
+  });
+});
+
+test('updates a shallow source when the local object store has no ancestry chain', async () => {
+  const fixture = await createGitFixture('shallow-update');
+  const root = await makeTempDir('source-git-shallow-update-root-');
+  const project = await makeTempDir('source-git-shallow-update-project-');
+
+  await withGitUrlRewrite(fixture.remoteRoot, async () => {
+    await addFixtureSource(root, fixture);
+    const checkout = path.join(root, 'github', fixture.repository);
+    const nextCommit = await commitAndPush(fixture, {
+      'README.md': 'next\n',
+      'skills/review/SKILL.md': skillDocument('Review v2')
+    });
+
+    const plan = await planUpdateSource(
+      { rootDir: root, projectPath: project },
+      { sourceId: fixture.sourceId }
+    );
+    assert.equal(plan.status, 'ready');
+    assert.equal(plan.currentCommit, fixture.initialCommit);
+    assert.equal(plan.incomingCommit, nextCommit);
+
+    const result = await applyUpdateSource(
+      { rootDir: root, projectPath: project },
+      plan
+    );
+    assert.equal(result.status, 'updated');
+    assert.equal(result.commit, nextCommit);
+    assert.equal(await readHead(checkout), nextCommit);
+    assert.equal(
+      await readFile(path.join(checkout, 'skills', 'review', 'SKILL.md'), 'utf8'),
+      skillDocument('Review v2')
+    );
+
+    // 浅克隆里没有「旧 commit → 新 commit」这条链，祖先检查在本地做不出来；
+    // 更新仍然成功了，说明它走的是「记录 commit == HEAD」这条短路。
+    await assert.rejects(
+      () => execFile('git', ['-C', checkout, 'merge-base', '--is-ancestor', fixture.initialCommit, nextCommit]),
+      undefined,
+      'expected no ancestry between the recorded and incoming commits'
+    );
+    assert.equal(
+      (await execFile('git', ['-C', checkout, 'rev-parse', '--is-shallow-repository'])).stdout.trim(),
+      'true'
+    );
+    // 检查用的 worktree 必须收干净，不能留在源仓库里。
+    assert.equal(
+      (await execFile('git', ['-C', checkout, 'worktree', 'list'])).stdout.trim().split('\n').length,
+      1
+    );
+  });
+});
+
+test('SKILLCADDY_GIT_DEPTH=full keeps the full history', async () => {
+  const fixture = await createGitFixture('full-history');
+  const root = await makeTempDir('source-git-full-root-');
+
+  await commitAndPush(fixture, { 'README.md': 'second\n' });
+
+  const previous = process.env.SKILLCADDY_GIT_DEPTH;
+  process.env.SKILLCADDY_GIT_DEPTH = 'full';
+  try {
+    await withGitUrlRewrite(fixture.remoteRoot, async () => {
+      await addFixtureSource(root, fixture);
+    });
+  } finally {
+    if (previous === undefined) delete process.env.SKILLCADDY_GIT_DEPTH;
+    else process.env.SKILLCADDY_GIT_DEPTH = previous;
+  }
+
+  const checkout = path.join(root, 'github', fixture.repository);
+  assert.equal(
+    (await execFile('git', ['-C', checkout, 'rev-parse', '--is-shallow-repository'])).stdout.trim(),
+    'false'
+  );
+  assert.equal(
+    (await execFile('git', ['-C', checkout, 'rev-list', '--count', 'HEAD'])).stdout.trim(),
+    '2'
+  );
+});
+
 test('adopts a manually fast-forwarded clean Git source into the registry', async () => {
   const fixture = await createGitFixture('repair');
   const root = await makeTempDir('source-git-repair-root-');

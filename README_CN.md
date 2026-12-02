@@ -70,6 +70,7 @@ Skillcaddy 把**代码根**（程序本身：`package.json`、`server.js`、仓�
 - **clone 形态**：原件库仍在 clone 目录里，和以前完全一致。
 - **发行形态**（`npx` / `npm i -g` / `brew`）：原件库在 `~/.skillcaddy/library`，重装或升级程序不会碰它。
 - `SKILLCADDY_ROOT` 或 `--root <目录>` 可以指向任意其它原件库目录；`scripts/pull-github.sh` 用的就是这个变量。
+- Git 源默认只保留一个快照（`--depth 1 --single-branch --no-tags`），历史、其它分支和 tag 都不下载；需要它们时设 `SKILLCADDY_GIT_DEPTH=full`。原件库的用途是读当前 skill，不读历史，实测 53 个 checkout 里 `.git` 占库容量的 69%。
 
 `skillcaddy -a` 会同时报告两个根，TUI 摘要里也会打印原件库根。
 

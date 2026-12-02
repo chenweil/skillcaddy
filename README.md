@@ -70,6 +70,7 @@ Skillcaddy separates the **code root** (the program: `package.json`, `server.js`
 - A **clone** keeps the library inside the clone, exactly as before.
 - A **packaged install** (`npx`, `npm i -g`, `brew`) keeps the library in `~/.skillcaddy/library`, so reinstalling or upgrading the program never touches your skills.
 - `SKILLCADDY_ROOT` or `--root <dir>` points Skillcaddy at any other library directory; the same variable is already used by `scripts/pull-github.sh`.
+- Git sources keep a single-commit snapshot by default (`--depth 1 --single-branch --no-tags`); history, other branches, and tags are not downloaded. Set `SKILLCADDY_GIT_DEPTH=full` when you need them. The library reads the current skill, not its history, and `.git` was 69% of a 53-checkout library.
 
 Both roots are reported by `skillcaddy -a`, and the library root is printed by the TUI summary.
 
