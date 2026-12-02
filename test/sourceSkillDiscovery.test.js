@@ -141,6 +141,32 @@ test('excludes support directories from fallback layouts', async () => {
   );
 });
 
+test('discovers skills in the plugins/<plugin>/skills Claude plugin layout', async () => {
+  const source = await makeTempDir('source-discovery-plugins-container-');
+  await writeSkill(source, 'plugins/obsidian/skills/obsidian-cli');
+  await writeSkill(source, 'plugins/obsidian/skills/obsidian-markdown');
+  await writeSkill(source, 'plugins/obsidian/skills/obsidian-cli/references');
+
+  assert.deepEqual(
+    relativePaths(source, await discoverSourceSkillDirectories(source)),
+    [
+      'plugins/obsidian/skills/obsidian-cli',
+      'plugins/obsidian/skills/obsidian-markdown'
+    ]
+  );
+});
+
+test('prefers the root skills container over the plugins layout', async () => {
+  const source = await makeTempDir('source-discovery-plugins-vs-skills-');
+  await writeSkill(source, 'skills/root-skill');
+  await writeSkill(source, 'plugins/obsidian/skills/plugin-skill');
+
+  assert.deepEqual(
+    relativePaths(source, await discoverSourceSkillDirectories(source)),
+    ['skills/root-skill']
+  );
+});
+
 async function writeSkill(source, relativePath) {
   const skillDirectory = path.join(source, relativePath);
   await mkdir(skillDirectory, { recursive: true });
