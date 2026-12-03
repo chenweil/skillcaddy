@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.32.0] - 2026-12-03
+
 ### Added
 - CodeBuddy enablement scope: `codebuddy` writes a symlink to an eligible skill under `<project>/.codebuddy/skills/`. CodeBuddy does not read the `.agents` directories, so this scope is independent of project Agents, global Agents, Hermes, and Claude Code enablement; it requires a project path and never changes another scope's links. `official`, `github`, and `personal` sources are eligible; bundled and `archived` sources are not.
 - The Web page gains a CodeBuddy toggle and scope card, mirroring the Hermes toggle: collapsed by default, persisted in `localStorage`, and folded together with the library group actions and the per-skill enable buttons.
