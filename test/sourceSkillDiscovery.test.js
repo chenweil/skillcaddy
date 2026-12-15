@@ -156,6 +156,24 @@ test('discovers skills in the plugins/<plugin>/skills Claude plugin layout', asy
   );
 });
 
+test('discovers skills in the stacks/<stack>/skills layout', async () => {
+  const source = await makeTempDir('source-discovery-stacks-container-');
+  await writeSkill(source, 'stacks/ronny/skills/agent-brief');
+  await writeSkill(source, 'stacks/ronny/skills/independent-review');
+  await writeSkill(source, 'stacks/ronny/skills/agent-brief/references');
+  await writeSkill(source, 'stacks/req-tpm/skills/req-intake');
+  await mkdir(path.join(source, 'stacks/empty'), { recursive: true });
+
+  assert.deepEqual(
+    relativePaths(source, await discoverSourceSkillDirectories(source)),
+    [
+      'stacks/req-tpm/skills/req-intake',
+      'stacks/ronny/skills/agent-brief',
+      'stacks/ronny/skills/independent-review'
+    ]
+  );
+});
+
 test('prefers the root skills container over the plugins layout', async () => {
   const source = await makeTempDir('source-discovery-plugins-vs-skills-');
   await writeSkill(source, 'skills/root-skill');
