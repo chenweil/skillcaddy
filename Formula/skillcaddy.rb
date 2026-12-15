@@ -18,9 +18,9 @@
 class Skillcaddy < Formula
   desc "Local skill source library with project, global, and Hermes symlink scopes"
   homepage "https://github.com/chenweil/skillcaddy"
-  url "https://registry.npmjs.org/skillcaddy/-/skillcaddy-0.32.0.tgz"
-  version "0.32.0"
-  sha256 "4b8d47c71288708ffd2c98f1f1ebc290bfd398b2d5b0c70e94149aa1df701195"
+  url "https://registry.npmjs.org/skillcaddy/-/skillcaddy-0.33.0.tgz"
+  version "0.33.0"
+  sha256 "3551b0201dc775340357cf526a2d066ab80a0ebe134bfcfb1cb05ffd168af9ab"
   license "MIT"
 
   head "https://github.com/chenweil/skillcaddy.git", branch: "main"
